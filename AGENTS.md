@@ -38,6 +38,7 @@ When changing behavior:
 ## Architecture Rules
 
 - Contracts go into `parley-api` or a feature's `-api`, behavior into `parley-common` and the feature's members.
+- A published module declares its public name with `toolkitPublish { artifactId = "parley-..." }`: `parley` or starting with `parley-`, short and independent of its folder, and is listed in `parley-bom`; the build refuses a name without the prefix and a module the BOM leaves out.
 - Modules depend only on APIs (`verifyArchitecture`): providers and features never depend on `parley-common` or on each other's implementations; only the root, the door, does.
 - What an agent can have is a feature under `parley-feature/`, a family with its own `-api`; how models are reached is a protocol under `parley-provider/`.
 - No reflection in Parley's own code. Models are Lombok `@Value` classes below `model/`.

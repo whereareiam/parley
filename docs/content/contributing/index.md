@@ -25,6 +25,7 @@ The file holds a Claude API key and nothing else; keep it outside the repository
 ```text
 src/                                Parley, the door: the one module a host names
 parley-api/                         contracts: Agent, Transcript, AgentFeature, ProviderProtocol, models
+parley-bom/                         the versions of every published module
 parley-common/                      the standard implementation: ProviderChain and Health, ChatAgent
 parley-provider/
   provider-anthropic/               the Claude API
@@ -54,7 +55,9 @@ parley-testing/                     ScriptedModel, ScriptedProtocol, MemoryTrans
 parley-live/                        the live suite, tests only, never published
 ```
 
-Modules depend only on APIs: providers and features on `parley-api` and their family's `-api`, never on `parley-common` or each other. Only Parley's root, the door, depends on `parley-common`, and a host depends on the root. What an agent can have goes under `parley-feature/`, each feature a family with its own `-api`; how models are reached goes under `parley-provider/`.
+Modules depend only on APIs: providers and features on `parley-api` and their family's `-api`, never on `parley-common` or each other.
+
+A published module names itself in its build file, `toolkitPublish { artifactId = "parley-..." }`: `parley` or a name starting with `parley-`, so its jar says it is Parley's among others, and short and independent of its folder, so moving a folder never changes what hosts write. Add it to `parley-bom` too; the build refuses a name without the prefix and a published module the BOM leaves out. Only Parley's root, the door, depends on `parley-common`, and a host depends on the root. What an agent can have goes under `parley-feature/`, each feature a family with its own `-api`; how models are reached goes under `parley-provider/`.
 
 ## Where things are decided
 

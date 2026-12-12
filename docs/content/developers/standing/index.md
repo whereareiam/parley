@@ -3,7 +3,7 @@ title: Standing
 description: How an agent regards each member, and how it changes its tone.
 ---
 
-Standing is how an agent regards a member. With `standing-points`, each member has points between two bounds, kept in the host's `StandingStore`. The bands the points fall in each name a tone, and the agent is told the tone of the member it answers. While answering, the model calls the tool `note_impression` once with a change of at most `maxDelta` either way: positive for kind or helpful words, negative for rude or hostile ones, 0 for ordinary talk. No extra request is made for it.
+Standing is how an agent regards a member. With `parley-standing-points`, each member has points between two bounds, kept in the host's `StandingStore`. The bands the points fall in each name a tone, and the agent is told the tone of the member it answers. While answering, the model calls the tool `note_impression` once with a change of at most `maxDelta` either way: positive for kind or helpful words, negative for rude or hostile ones, 0 for ordinary talk. No extra request is made for it.
 
 ```java
 PointsSettings settings = new PointsSettings(-100, 100, 5, List.of(
