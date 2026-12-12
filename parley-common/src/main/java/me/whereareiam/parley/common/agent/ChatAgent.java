@@ -1,0 +1,75 @@
+package me.whereareiam.parley.common.agent;
+
+import dev.langchain4j.data.message.AiMessage;
+import dev.langchain4j.data.message.ChatMessage;
+import dev.langchain4j.model.chat.request.ChatRequest;
+import dev.langchain4j.model.chat.request.ToolChoice;
+import lombok.RequiredArgsConstructor;
+import me.whereareiam.parley.Agent;
+import me.whereareiam.parley.AgentFeature;
+import me.whereareiam.parley.Transcript;
+import me.whereareiam.parley.common.chain.ProviderChain;
+import me.whereareiam.parley.model.AgentSettings;
+import me.whereareiam.parley.model.chat.Exchange;
+import me.whereareiam.parley.model.chat.Reply;
+import me.whereareiam.parley.model.chat.Speaker;
+import me.whereareiam.parley.model.chat.Utterance;
+import me.whereareiam.parley.model.feature.Contribution;
+import org.jetbrains.annotations.NotNull;
+
+import java.util.List;
+import java.util.Objects;
+
+/**
+ * The standard agent: it asks each feature what it adds, reads its scope's history, and asks its chain, running the
+ * tools the model calls until the model answers or its rounds of tools are used up.
+ */
+@RequiredArgsConstructor
+public final class ChatAgent implements Agent {
+	private final @NotNull AgentSettings settings;
+	private final @NotNull ProviderChain chain;
+	private final @NotNull Transcript transcript;
+	private final @NotNull List<AgentFeature> features;
+
+	@Override
+	public @NotNull String name() {
+		return settings.getName();
+	}
+
+	@Override
+	public @NotNull Reply respond(@NotNull Exchange exchange) {
+		List<Contribution> contributions = features.stream().map(feature -> feature.contribute(exchange)).toList();
+		List<Utterance> history = transcript.recent(exchange.getScope(), settings.getHistoryLimit());
+		List<ChatMessage> messages = Conversation.messages(settings.getInstructions(), contributions, history, exchange);
+		Toolbox toolbox = new Toolbox(contributions);
+
+		Reply reply = answer(messages, toolbox);
+		transcript.record(exchange.getScope(), Utterance.member(exchange.getSpeaker(), exchange.getText()));
+		transcript.record(exchange.getScope(), Utterance.agent(new Speaker(settings.getName(), settings.getName()), reply.getText()));
+
+		return reply;
+	}
+
+	// The last round offers no tools, so the model has to answer in words; what it says then is the answer.
+	private Reply answer(List<ChatMessage> messages, Toolbox toolbox) {
+		for (int round = 0; ; round++) {
+			boolean last = toolbox.isEmpty() || round >= settings.getToolRounds();
+			ProviderChain.Answer answer = chain.answer(request(messages, toolbox, last));
+			AiMessage message = answer.getResponse().aiMessage();
+
+			if (last || !message.hasToolExecutionRequests())
+				return new Reply(Objects.requireNonNullElse(message.text(), ""), answer.getModel());
+
+			messages.add(message);
+			message.toolExecutionRequests().forEach(call -> messages.add(toolbox.run(call)));
+		}
+	}
+
+	private static ChatRequest request(List<ChatMessage> messages, Toolbox toolbox, boolean last) {
+		ChatRequest.Builder request = ChatRequest.builder().messages(messages);
+		if (!toolbox.isEmpty())
+			request.toolSpecifications(toolbox.specifications()).toolChoice(last ? ToolChoice.NONE : ToolChoice.AUTO);
+
+		return request.build();
+	}
+}
