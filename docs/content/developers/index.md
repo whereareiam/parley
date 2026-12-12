@@ -18,7 +18,7 @@ Parley is published to the [public Maven registry](https://registry.whereareiam.
 | `parley-anthropic` | `AnthropicProtocol`: the Claude API |
 | `parley-openai` | `OpenAiProtocol`: OpenAI's API and every API that speaks its protocol, such as resellers' |
 | `parley-standing-api`, `parley-standing-points` | how an agent regards each member: [Standing](../standing/index.md) |
-| `parley-knowledge-api`, `parley-knowledge-sandbox`, `parley-source-git`, `parley-source-files` | prepared folders an agent reads: [Knowledge](../knowledge/index.md) |
+| `parley-knowledge-api`, `parley-knowledge-sandbox`, `parley-knowledge-source-git`, `parley-knowledge-source-files` | prepared folders an agent reads: [Knowledge](../knowledge/index.md) |
 | `parley-memory-api`, `parley-memory-notes` | notes an agent keeps about members: [Memory](../memory/index.md) |
 | `parley-profile-api`, `parley-profile-tool` | the host's facts about members, asked with `member_info`: [Profiles](../profiles/index.md) |
 | `parley-clock`, `parley-chance` | the general tools `now`, `roll` and `pick`: [Tools](../tools/index.md) |
