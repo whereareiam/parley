@@ -10,6 +10,16 @@ description: Build, test and change Parley.
 
 The build uses a Java 21 toolchain and downloads one when the machine has none.
 
+## The live suite
+
+`parley-live` holds tests that ask a real provider: a chain whose first provider refuses the key falls through to the real one, an agent follows who said what in a shared channel, rude and kind messages move a member's standing, and an agent looks things up in a sandbox and does not make up what it lacks. They spend tokens, so `test` and `build` leave them out; `liveTest` runs them:
+
+```bash
+PARLEY_LIVE_KEY_FILE=/path/to/key ./gradlew :parley-live:liveTest
+```
+
+The file holds a Claude API key and nothing else; keep it outside the repository. `PARLEY_LIVE_MODEL` picks the model, Claude Haiku 5.5 when not given. A model answers in its own words, so the tests check what an answer must hold (the secret word, no made-up address, points below zero), not its wording.
+
 ## Modules
 
 ```text
@@ -32,6 +42,7 @@ parley-feature/
       source-git/                   GitSource
       source-files/                 FilesSource
 parley-testing/                     ScriptedModel, ScriptedProtocol, MemoryTranscript
+parley-live/                        the live suite, tests only, never published
 ```
 
 Modules depend only on APIs: providers and features on `parley-api` and their family's `-api`, never on `parley-common` or each other. What an agent can have goes under `parley-feature/`, each feature a family with its own `-api`; how models are reached goes under `parley-provider/`.

@@ -45,3 +45,4 @@ include(":parley-feature:feature-knowledge:knowledge-source:source-git")
 include(":parley-feature:feature-knowledge:knowledge-source:source-files")
 
 include(":parley-testing")
+include(":parley-live")
