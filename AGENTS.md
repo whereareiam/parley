@@ -22,6 +22,7 @@ When changing behavior:
 - `parley-common`: `Parley` is the door; `chain` (`ProviderChain`, `Health`, `FailureReading`), `agent` (`ChatAgent`, `Conversation`, `Toolbox`).
 - `parley-provider/provider-anthropic`, `provider-openai`: one protocol each, on LangChain4j's clients.
 - `parley-feature/feature-standing`: `standing-api` (`Standing`, `StandingStore`, `Stance`), `standing-points` (`PointsStanding`, `StandingFeature`, `PointsSettings`, `Band`).
+- `parley-feature/feature-trigger`: `trigger-api` (`Heard`), `trigger-conditia` (`WordsCondition`, `PatternCondition`, `MentionCondition`, `ReplyCondition`, `QuietCondition`, `TriggerParts`, `TriggerTypes`; Conditia is `compileOnly`, the host brings it).
 - `parley-feature/feature-knowledge`: `knowledge-api` (`Sandbox`, `KnowledgeSource`), `knowledge-sandbox` (`FolderSandbox`, `SandboxFeature`, `Pruning`, the tools), `knowledge-source/source-git` (`GitSource`), `knowledge-source/source-files` (`FilesSource`).
 - `parley-testing`: `ScriptedModel`, `ScriptedProtocol`, `MemoryTranscript`.
 - `build-logic/`: `module-java` (group `me.whereareiam.parley`, Java 21, Lombok, JetBrains annotations, JUnit, publication), `module-api`, `packaging-publication`.
@@ -90,7 +91,7 @@ A merged pull request lands in the release draft as `* <title> ([#<number>](<url
 
 Areas for behavior hosts, features and providers notice:
 
-`Agents`, `Chains`, `Providers`, `Standing`, `Knowledge`, `Testing`
+`Agents`, `Chains`, `Providers`, `Standing`, `Knowledge`, `Triggers`, `Testing`
 
 - reuse an existing area whenever one fits
 - add a new area only for something readers recognise by that name, such as a new adapter or platform, and add it to this list, to the issue template's areas and to the pull request template in the same pull request

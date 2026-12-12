@@ -19,6 +19,7 @@ Parley is published to the [public Maven registry](https://registry.whereareiam.
 | `provider-openai` | `OpenAiProtocol`: OpenAI's API and every API that speaks its protocol, such as resellers' |
 | `standing-api`, `standing-points` | how an agent regards each member: [Standing](../standing/index.md) |
 | `knowledge-api`, `knowledge-sandbox`, `source-git`, `source-files` | prepared folders an agent reads: [Knowledge](../knowledge/index.md) |
+| `trigger-api`, `trigger-conditia` | when an agent answers, as Conditia conditions: [Triggers](../triggers/index.md) |
 | `parley-testing` | `ScriptedModel`, `ScriptedProtocol`, `MemoryTranscript` for tests |
 
 ```kotlin
@@ -70,4 +71,5 @@ Messages from people reach the model as `Name: text`, so it can follow several p
 
 - [Chains](../chains/index.md): providers, models, and what happens when one fails.
 - [Standing](../standing/index.md) and [Knowledge](../knowledge/index.md): what an agent can have besides its chain.
+- [Triggers](../triggers/index.md): when it answers, as Conditia conditions.
 - [Extending](../extending/index.md): features and protocols of your own.

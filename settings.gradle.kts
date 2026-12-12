@@ -36,6 +36,9 @@ include(":parley-provider:provider-openai")
 include(":parley-feature:feature-standing:standing-api")
 include(":parley-feature:feature-standing:standing-points")
 
+include(":parley-feature:feature-trigger:trigger-api")
+include(":parley-feature:feature-trigger:trigger-conditia")
+
 include(":parley-feature:feature-knowledge:knowledge-api")
 include(":parley-feature:feature-knowledge:knowledge-sandbox")
 include(":parley-feature:feature-knowledge:knowledge-source:source-git")

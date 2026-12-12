@@ -16,6 +16,7 @@ Reply reply = helper.respond(new Exchange(messageId, ChatScope.thread(threadId),
 - **Chains**: providers of the Claude API's or OpenAI's protocol (and every reseller that speaks it), models written `provider/model`, a chain per agent, and failures skipped by kind.
 - **Scopes**: a channel shared by everyone in it, one member's own talk, or a thread.
 - **Standing**: points per member, nudged by how they talk, which pick the agent's tone.
+- **Triggers**: when an agent answers, written as Conditia conditions (`words`, `pattern`, `mention`, `reply`, `quiet`) beside the host's own.
 - **Knowledge**: prepared sandboxes filled from git repositories and folders, read with search and read tools; nothing is fetched while the agent answers.
 
 Parley builds on [LangChain4j](https://docs.langchain4j.dev) and needs Java 21 and no Spring.
@@ -26,6 +27,7 @@ Parley builds on [LangChain4j](https://docs.langchain4j.dev) and needs Java 21 a
 - [Chains](docs/content/developers/chains/index.md)
 - [Standing](docs/content/developers/standing/index.md)
 - [Knowledge](docs/content/developers/knowledge/index.md)
+- [Triggers](docs/content/developers/triggers/index.md)
 - [Extending](docs/content/developers/extending/index.md)
 - [Contributing](docs/content/contributing/index.md)
 

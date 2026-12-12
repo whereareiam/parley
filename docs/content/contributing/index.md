@@ -22,6 +22,9 @@ parley-feature/
   feature-standing/
     standing-api/                   Standing, StandingStore, Stance
     standing-points/                PointsStanding, StandingFeature
+  feature-trigger/
+    trigger-api/                    Heard
+    trigger-conditia/               the trigger conditions, TriggerParts, TriggerTypes
   feature-knowledge/
     knowledge-api/                  Sandbox, KnowledgeSource
     knowledge-sandbox/              FolderSandbox, SandboxFeature, the tools
