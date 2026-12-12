@@ -1,0 +1,44 @@
+import org.gradle.api.initialization.resolve.RepositoriesMode
+
+rootProject.name = "Parley"
+enableFeaturePreview("TYPESAFE_PROJECT_ACCESSORS")
+
+pluginManagement {
+    includeBuild("build-logic")
+
+    repositories {
+        gradlePluginPortal()
+        mavenCentral()
+        maven("https://registry.whereareiam.me/maven/packages")
+    }
+}
+
+plugins {
+    // Downloads the Java toolchain the conventions ask for when the machine has none.
+    id("org.gradle.toolchains.foojay-resolver-convention") version "1.0.0"
+}
+
+dependencyResolutionManagement {
+    repositoriesMode.set(RepositoriesMode.PREFER_SETTINGS)
+
+    repositories {
+        mavenCentral()
+        maven("https://registry.whereareiam.me/maven/packages")
+    }
+}
+
+include(":parley-api")
+include(":parley-common")
+
+include(":parley-provider:provider-anthropic")
+include(":parley-provider:provider-openai")
+
+include(":parley-feature:feature-standing:standing-api")
+include(":parley-feature:feature-standing:standing-points")
+
+include(":parley-feature:feature-knowledge:knowledge-api")
+include(":parley-feature:feature-knowledge:knowledge-sandbox")
+include(":parley-feature:feature-knowledge:knowledge-source:source-git")
+include(":parley-feature:feature-knowledge:knowledge-source:source-files")
+
+include(":parley-testing")
