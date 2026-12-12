@@ -1,0 +1,47 @@
+---
+title: Chains
+description: Providers, models and what happens when one fails.
+---
+
+A **provider** is one account at an API: a name, the protocol its API speaks (`anthropic` or `openai`), its address when not the protocol's own, and its key. A **model** is written `provider/model`, such as `claude/claude-opus-5-5` or `willow/glm-5.4`; one provider usually offers several. A **chain** is an ordered list of models, and each agent names the chain it asks, so a help agent and a chat agent can ask different models.
+
+```java
+new ChainSettings("smart", List.of(ModelReference.parse("claude/claude-opus-5-5"), ModelReference.parse("willow/gpt-6.2-sol")));
+new ChainSettings("cheap", List.of(ModelReference.parse("willow/glm-5.4"), ModelReference.parse("claude/claude-haiku-5-5")));
+```
+
+## When a model fails
+
+A request goes to the first model of the chain that is not skipped. When it fails, the failure decides what is skipped and for how long, and the next model is asked:
+
+| Failure | Read from | Skipped | For |
+| --- | --- | --- | --- |
+| down | a timeout, a refused connection, a 5xx or 408 status | the provider | `HealthSettings.down`, 1 minute |
+| rate limited | 429 | the model | the time the provider named, else `rateLimited`, 1 minute |
+| out of balance | 402, or a balance marker in the error's body | the provider | `outOfBalance`, 30 minutes |
+| bad key | 401, 403 | the provider | until `Parley` is built again |
+| missing model | 404 | the model | until `Parley` is built again |
+| malformed request | another 4xx | nothing | the request fails with `RefusedRequestException`, since every model would refuse it |
+
+What is skipped is shared by every chain of one `Parley`: a provider whose balance ran out is skipped by all chains that name it. A model that answers clears its own and its provider's failures. Build `Parley` again when the settings change; it then forgets every failure.
+
+No provider gives a running-out balance a status of its own: the Claude API answers 402, or 400 or 429 naming the credit balance; OpenAI answers 429 with `insufficient_quota`. Each protocol names the words it knows (`ProviderProtocol.balanceMarkers`), and a provider's settings add more with `balanceMarker(...)` for an API that words it its own way:
+
+```java
+ProviderSettings.builder().name("willow").protocol("openai").url("https://api.hiwillow.tech/v1").key(key)
+        .balanceMarker("insufficient balance")
+        .build();
+```
+
+## Settings
+
+| Setting | Default | Meaning |
+| --- | --- | --- |
+| `ProviderSettings.timeout` | 2 minutes | how long one answer may take |
+| `ProviderSettings.maxTokens` | 4096 | the most tokens one answer may have |
+| `AgentSettings.historyLimit` | 30 | the most messages of the scope's history the agent sees |
+| `AgentSettings.toolRounds` | 6 | the most times the agent may call tools before it must answer |
+
+The Claude API's instructions are cached, since they repeat with every message. Each model's own retries are off: the chain decides what follows a failure.
+
+A chain is itself a LangChain4j `ChatModel` (`parley.chain("smart")`), so LangChain4j's own services can ask it too.
