@@ -1,0 +1,58 @@
+name: Bug report
+description: Something in Parley does not work as documented.
+labels:
+  - bug
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Ask on [Discord](https://discord.arcadeya.com) for help with using Parley in a host. Report vulnerabilities privately through the [security policy](https://github.com/whereareiam/parley/security/policy).
+
+  - type: input
+    id: version
+    attributes:
+      label: Parley version
+      description: The version of the `me.whereareiam.parley` artifacts, for example `0.1.0` or `dev-1a2b3c4`.
+    validations:
+      required: true
+
+  - type: input
+    id: host
+    attributes:
+      label: Host and version
+      description: The plugin, mod or application that runs agents through Parley.
+      placeholder: Yui 1.4.0
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Define the chain `smart: [claude/claude-opus-5-5, willow/gpt-6.2-sol]`
+        2. Let the first provider run out of balance
+        3. Ask the agent ...
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected and actual behavior
+    validations:
+      required: true
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs
+      description: The host's log of the problem, including the stack traces Parley logged.
+      render: text
+
+  - type: textarea
+    id: descriptor
+    attributes:
+      label: Configuration
+      description: The providers, chains and agents involved, with keys left out.
+      render: yaml
