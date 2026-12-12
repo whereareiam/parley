@@ -1,0 +1,9 @@
+{
+  "title": "Contributing",
+  "description": "Build, test and change Parley",
+  "icon": "GitPullRequest",
+  "root": true,
+  "pages": [
+    "index"
+  ]
+}

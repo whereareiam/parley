@@ -1,0 +1,73 @@
+---
+title: Getting started
+description: Put an AI agent into a chat with Parley.
+---
+
+Parley puts AI agents into chats. An agent answers a message with the history of its scope (a channel, one member, or a thread), what its features add (how it regards the member, what it knows), and the models of its chain: an ordered list of models at one or more providers, where a provider that is down, rate limited, out of balance or refuses the key is skipped and the next model answers. The host decides when an agent is asked, and posts the answer.
+
+Parley builds on [LangChain4j](https://docs.langchain4j.dev): a chain is a LangChain4j `ChatModel`, tools are LangChain4j tool specifications, and providers are LangChain4j's model clients. It needs no Spring, so it runs in a Spring Boot bot as well as in a Minecraft plugin.
+
+## Dependencies
+
+Parley is published to the [public Maven registry](https://registry.whereareiam.me/maven/packages) under the group `me.whereareiam.parley`, and needs Java 21.
+
+| Artifact | What it holds |
+| --- | --- |
+| `parley-api` | `Agent`, `Transcript`, `AgentFeature`, `ProviderProtocol`; the models `Exchange`, `Reply`, `ChatScope`, `Speaker`, `Utterance`, `Contribution`, `Tool`, the settings, and the exceptions |
+| `parley-common` | `Parley`, the door a host builds its agents with; `ProviderChain`, `ChatAgent` |
+| `provider-anthropic` | `AnthropicProtocol`: the Claude API |
+| `provider-openai` | `OpenAiProtocol`: OpenAI's API and every API that speaks its protocol, such as resellers' |
+| `standing-api`, `standing-points` | how an agent regards each member: [Standing](../standing/index.md) |
+| `knowledge-api`, `knowledge-sandbox`, `source-git`, `source-files` | prepared folders an agent reads: [Knowledge](../knowledge/index.md) |
+| `parley-testing` | `ScriptedModel`, `ScriptedProtocol`, `MemoryTranscript` for tests |
+
+```kotlin
+repositories {
+    maven("https://registry.whereareiam.me/maven/packages")
+}
+
+dependencies {
+    implementation("me.whereareiam.parley:parley-common:<version>")
+    implementation("me.whereareiam.parley:provider-anthropic:<version>")
+    implementation("me.whereareiam.parley:provider-openai:<version>")
+}
+```
+
+## An agent
+
+```java
+ParleySettings settings = new ParleySettings(
+        List.of(
+                ProviderSettings.builder().name("claude").protocol("anthropic").key(System.getenv("CLAUDE_KEY")).build(),
+                ProviderSettings.builder().name("willow").protocol("openai").url("https://api.hiwillow.tech/v1")
+                        .key(System.getenv("WILLOW_KEY")).build()),
+        List.of(new ChainSettings("smart", List.of(
+                ModelReference.parse("claude/claude-opus-5-5"),
+                ModelReference.parse("willow/gpt-6.2-sol")))),
+        HealthSettings.defaults());
+
+Parley parley = Parley.of(settings, List.of(new AnthropicProtocol(), new OpenAiProtocol()), Clock.systemUTC());
+
+Agent helper = parley.agent(
+        AgentSettings.builder().name("Yui").chain("smart").instructions("You are Yui, the server's helper.").build(),
+        transcript,
+        List.of());
+
+Reply reply = helper.respond(new Exchange(ChatScope.thread(threadId), new Speaker(memberId, memberName), text));
+```
+
+`respond` blocks until a model answered, so call it off the chat's event thread. It throws `ChainExhaustedException` when no model of the chain could answer, and `RefusedRequestException` when a model refused the request as malformed; both are a `ParleyException`. Tell the member in your own words.
+
+Keys never go into a settings file: read them from the environment or the host's secret store.
+
+## History
+
+The agent reads its scope's history from the host's `Transcript`: `recent(scope, limit)` returns the latest messages of the scope, oldest first, without the message being answered. A chat that keeps its own history, such as a Discord channel, reads it from there and leaves `record` alone. A scope with no such place, such as one member across channels, keeps it itself in `record`, which the agent calls with the member's message and then its answer.
+
+Messages from people reach the model as `Name: text`, so it can follow several people in one channel.
+
+## Next
+
+- [Chains](../chains/index.md): providers, models, and what happens when one fails.
+- [Standing](../standing/index.md) and [Knowledge](../knowledge/index.md): what an agent can have besides its chain.
+- [Extending](../extending/index.md): features and protocols of your own.

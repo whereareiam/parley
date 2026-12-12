@@ -1,0 +1,34 @@
+# Parley
+
+**Parley** puts AI agents into chats for JVM hosts such as Discord bots and Minecraft plugins. An agent answers with the history of its scope (a channel, one member, or a thread), what its features add, and a **chain** of models at one or more providers: when a provider is down, rate limited, out of balance or refuses the key, it is skipped and the next model answers.
+
+```java
+Parley parley = Parley.of(settings, List.of(new AnthropicProtocol(), new OpenAiProtocol()), Clock.systemUTC());
+
+Agent helper = parley.agent(
+        AgentSettings.builder().name("Yui").chain("smart").instructions("You are Yui, the server's helper.").build(),
+        transcript,
+        List.of(new StandingFeature(standing), new SandboxFeature(sandbox, SandboxSettings.builder().build())));
+
+Reply reply = helper.respond(new Exchange(ChatScope.thread(threadId), new Speaker(memberId, memberName), text));
+```
+
+- **Chains**: providers of the Claude API's or OpenAI's protocol (and every reseller that speaks it), models written `provider/model`, a chain per agent, and failures skipped by kind.
+- **Scopes**: a channel shared by everyone in it, one member's own talk, or a thread.
+- **Standing**: points per member, nudged by how they talk, which pick the agent's tone.
+- **Knowledge**: prepared sandboxes filled from git repositories and folders, read with search and read tools; nothing is fetched while the agent answers.
+
+Parley builds on [LangChain4j](https://docs.langchain4j.dev) and needs Java 21 and no Spring.
+
+## Documentation
+
+- [Getting started](docs/content/developers/index.md)
+- [Chains](docs/content/developers/chains/index.md)
+- [Standing](docs/content/developers/standing/index.md)
+- [Knowledge](docs/content/developers/knowledge/index.md)
+- [Extending](docs/content/developers/extending/index.md)
+- [Contributing](docs/content/contributing/index.md)
+
+## Licence
+
+MIT, see [LICENSE](LICENSE).

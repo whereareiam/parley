@@ -1,0 +1,16 @@
+{
+  "title": "Using Parley",
+  "description": "Put AI agents into the chats of a bot, plugin or app",
+  "icon": "Code",
+  "root": true,
+  "pages": [
+    "---Getting Started---",
+    "index",
+    "chains",
+    "---Features---",
+    "standing",
+    "knowledge",
+    "---Extending---",
+    "extending"
+  ]
+}
