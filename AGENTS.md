@@ -25,7 +25,8 @@ When changing behavior:
 - `parley-feature/feature-trigger`: `trigger-api` (`Heard`), `trigger-conditia` (`WordsCondition`, `PatternCondition`, `MentionCondition`, `ReplyCondition`, `QuietCondition`, `TriggerParts`, `TriggerTypes`; Conditia is `compileOnly`, the host brings it).
 - `parley-feature/feature-knowledge`: `knowledge-api` (`Sandbox`, `KnowledgeSource`), `knowledge-sandbox` (`FolderSandbox`, `SandboxFeature`, `Pruning`, the tools), `knowledge-source/source-git` (`GitSource`), `knowledge-source/source-files` (`FilesSource`).
 - `parley-testing`: `ScriptedModel`, `ScriptedProtocol`, `MemoryTranscript`.
-- `build-logic/`: `module-java` (group `me.whereareiam.parley`, Java 21, Lombok, JetBrains annotations, JUnit, publication), `module-api`, `packaging-publication`.
+- `parley-live`: the live suite (`FailoverTest`, `HistoryTest`, `StandingTest`, `KnowledgeTest`), tests only, never published, run by `liveTest`.
+- `build-logic/`: `module-java` (group `me.whereareiam.parley`, Java 21, Lombok, JetBrains annotations, JUnit, publication), `module-api`, `module-compilation` (what every module shares), `module-suite` (the live suite's `liveTest`), `packaging-publication`.
 - `docs/content/`: guides for hosts and contributors.
 
 ---
@@ -51,6 +52,7 @@ When changing behavior:
 
 - `./gradlew build` builds, tests and runs every check (`verify*`, `verifyArchitecture`); it is what the pull request checks run.
 - `VERSION=<version> ./gradlew publishToMavenLocal` to try a build in a host.
+- `PARLEY_LIVE_KEY_FILE=<file> ./gradlew :parley-live:liveTest` runs the live suite against the Claude API; it spends tokens, so `build` leaves it out. Run it after a change to the chain, the agent's messages, a feature's instructions or tools, or a protocol.
 - Add or update the closest test when behavior changes; a test of a failure asserts what the failure names.
 
 ---
