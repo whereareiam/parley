@@ -18,8 +18,9 @@ When changing behavior:
 
 ### Module Map
 
-- `parley-api`: `Agent`, `Transcript`, `AgentFeature`, `ProviderProtocol`; `model` (`AgentSettings`, `ParleySettings`), `model/chat` (`ChatScope`, `Speaker`, `Utterance`, `Exchange`, `Attachment`, `Reply`, `ToolUse`, `Usage`), `model/feature` (`Contribution`, `Tool` with its builder, `Tool.Arguments`), `model/provider` (`ProviderSettings`, `ModelReference`, `ChainSettings`, `HealthSettings`, `Failure`); `type` (`ScopeKind`, `FailureKind`); `exception` (`ParleyException`, `ChainExhaustedException`, `RefusedRequestException`, `ToolArgumentException`).
-- `parley-common`: `Parley` is the door; `chain` (`ProviderChain`, `Health`, `FailureReading`), `agent` (`ChatAgent`, `Conversation`, `Toolbox`, `JsonArguments`).
+- `parley-api`: `Agent`, `Transcript`, `AgentFeature`, `ProviderProtocol`; `model` (`AgentSettings`, `ParleySettings`), `model/chat` (`ChatScope`, `Speaker`, `Utterance`, `Exchange`, `Attachment`), `model/answer` (`Reply`, `ToolUse`, `Usage`), `model/feature` (`Contribution`, `Tool` with its builder, `Tool.Arguments`), `model/provider` (`ProviderSettings`, `ModelReference`, `ChainSettings`, `HealthSettings`, `Failure`); `type` (`ScopeKind`, `FailureKind`); `exception` (`ParleyException`, `ChainExhaustedException`, `RefusedRequestException`, `ToolArgumentException`).
+- root `src/` (artifact `parley`): `Parley`, the door, the one module a host names; it alone depends on `parley-common`.
+- `parley-common`: the standard implementation, `chain` (`ProviderChain`, `Health`, `FailureReading`), `agent` (`ChatAgent`, `Conversation`, `Toolbox`, `JsonArguments`).
 - `parley-provider/provider-anthropic`, `provider-openai`: one protocol each, on LangChain4j's clients.
 - `parley-feature/feature-standing`: `standing-api` (`Standing`, `StandingStore`, `Stance`), `standing-points` (`PointsStanding`, `StandingFeature`, `PointsSettings`, `Band`).
 - `parley-feature/feature-clock` (`ClockFeature`: `now`), `feature-chance` (`ChanceFeature`: `roll`, `pick`).
@@ -37,7 +38,7 @@ When changing behavior:
 ## Architecture Rules
 
 - Contracts go into `parley-api` or a feature's `-api`, behavior into `parley-common` and the feature's members.
-- Modules depend only on APIs (`verifyArchitecture`): providers and features never depend on `parley-common` or on each other's implementations.
+- Modules depend only on APIs (`verifyArchitecture`): providers and features never depend on `parley-common` or on each other's implementations; only the root, the door, does.
 - What an agent can have is a feature under `parley-feature/`, a family with its own `-api`; how models are reached is a protocol under `parley-provider/`.
 - No reflection in Parley's own code. Models are Lombok `@Value` classes below `model/`.
 - Public API code has complete Javadocs. Public API changes are compatibility-sensitive.

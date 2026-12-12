@@ -2,7 +2,7 @@ plugins {
     id("module-java")
 }
 
-description = "Parley's standard agents and chains: the door hosts build their agents with."
+description = "Parley's standard agents and chains, which the door at Parley's root builds; no host compiles against it."
 
 dependencies {
     api(projects.parleyApi)

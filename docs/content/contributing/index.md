@@ -23,8 +23,9 @@ The file holds a Claude API key and nothing else; keep it outside the repository
 ## Modules
 
 ```text
+src/                                Parley, the door: the one module a host names
 parley-api/                         contracts: Agent, Transcript, AgentFeature, ProviderProtocol, models
-parley-common/                      Parley, ProviderChain and Health, ChatAgent
+parley-common/                      the standard implementation: ProviderChain and Health, ChatAgent
 parley-provider/
   provider-anthropic/               the Claude API
   provider-openai/                  OpenAI's protocol
@@ -53,7 +54,7 @@ parley-testing/                     ScriptedModel, ScriptedProtocol, MemoryTrans
 parley-live/                        the live suite, tests only, never published
 ```
 
-Modules depend only on APIs: providers and features on `parley-api` and their family's `-api`, never on `parley-common` or each other. What an agent can have goes under `parley-feature/`, each feature a family with its own `-api`; how models are reached goes under `parley-provider/`.
+Modules depend only on APIs: providers and features on `parley-api` and their family's `-api`, never on `parley-common` or each other. Only Parley's root, the door, depends on `parley-common`, and a host depends on the root. What an agent can have goes under `parley-feature/`, each feature a family with its own `-api`; how models are reached goes under `parley-provider/`.
 
 ## Where things are decided
 

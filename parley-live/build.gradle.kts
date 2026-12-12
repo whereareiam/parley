@@ -5,7 +5,7 @@ plugins {
 description = "Parley's live suite: agents answering through a real provider, run with liveTest."
 
 dependencies {
-    testImplementation(projects.parleyCommon)
+    testImplementation(rootProject)
     testImplementation(projects.parleyFeature.featureClock)
     testImplementation(projects.parleyFeature.featureKnowledge.knowledgeSandbox)
     testImplementation(projects.parleyFeature.featureKnowledge.knowledgeSource.sourceFiles)
