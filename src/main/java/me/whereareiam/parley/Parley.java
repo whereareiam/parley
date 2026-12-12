@@ -1,12 +1,8 @@
-package me.whereareiam.parley.common;
+package me.whereareiam.parley;
 
 import dev.langchain4j.model.chat.ChatModel;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
-import me.whereareiam.parley.Agent;
-import me.whereareiam.parley.AgentFeature;
-import me.whereareiam.parley.ProviderProtocol;
-import me.whereareiam.parley.Transcript;
 import me.whereareiam.parley.common.agent.ChatAgent;
 import me.whereareiam.parley.common.chain.Health;
 import me.whereareiam.parley.common.chain.ProviderChain;
@@ -25,8 +21,9 @@ import java.util.function.Function;
 import java.util.stream.Collectors;
 
 /**
- * The door a host builds its agents with: the providers and chains of its settings, built once, and the agents that
- * ask them. A host builds it again when its settings change; the chains then forget what failed.
+ * The door a host builds its agents with, and the only part of Parley's standard implementation a host names: the
+ * providers and chains of its settings, built once, and the agents that ask them. A host builds it again when its
+ * settings change; the chains then forget what failed.
  */
 @RequiredArgsConstructor(access = AccessLevel.PRIVATE)
 public final class Parley {
@@ -59,17 +56,21 @@ public final class Parley {
 	 * @throws IllegalArgumentException when its chain is unknown
 	 */
 	public @NotNull Agent agent(@NotNull AgentSettings settings, @NotNull Transcript transcript, @NotNull List<AgentFeature> features) {
-		return new ChatAgent(settings, chain(settings.getChain()), transcript, List.copyOf(features));
+		return new ChatAgent(settings, providerChain(settings.getChain()), transcript, List.copyOf(features));
 	}
 
 	/**
-	 * One of the chains, which is itself a LangChain4j chat model.
+	 * One of the chains, as a LangChain4j chat model that asks its models in order.
 	 *
 	 * @param name the chain's name
 	 * @return the chain
 	 * @throws IllegalArgumentException when no chain has the name
 	 */
-	public @NotNull ProviderChain chain(@NotNull String name) {
+	public @NotNull ChatModel chain(@NotNull String name) {
+		return providerChain(name);
+	}
+
+	private ProviderChain providerChain(String name) {
 		ProviderChain chain = chains.get(name);
 		if (chain == null) throw new IllegalArgumentException("There is no chain '" + name + "'; the chains are " + chains.keySet());
 

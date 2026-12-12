@@ -1,6 +1,5 @@
-package me.whereareiam.parley.common;
+package me.whereareiam.parley;
 
-import me.whereareiam.parley.Agent;
 import me.whereareiam.parley.model.AgentSettings;
 import me.whereareiam.parley.model.ParleySettings;
 import me.whereareiam.parley.model.chat.ChatScope;

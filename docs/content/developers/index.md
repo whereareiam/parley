@@ -14,7 +14,7 @@ Parley is published to the [public Maven registry](https://registry.whereareiam.
 | Artifact | What it holds |
 | --- | --- |
 | `parley-api` | `Agent`, `Transcript`, `AgentFeature`, `ProviderProtocol`; the models `Exchange`, `Attachment`, `Reply`, `ToolUse`, `ChatScope`, `Speaker`, `Utterance`, `Contribution`, `Tool`, the settings, and the exceptions |
-| `parley-common` | `Parley`, the door a host builds its agents with; `ProviderChain`, `ChatAgent` |
+| `parley` | `Parley`, the door a host builds its agents with; it brings `parley-api` and Parley's standard implementation, `parley-common`, which a host never names |
 | `provider-anthropic` | `AnthropicProtocol`: the Claude API |
 | `provider-openai` | `OpenAiProtocol`: OpenAI's API and every API that speaks its protocol, such as resellers' |
 | `standing-api`, `standing-points` | how an agent regards each member: [Standing](../standing/index.md) |
@@ -31,7 +31,7 @@ repositories {
 }
 
 dependencies {
-    implementation("me.whereareiam.parley:parley-common:<version>")
+    implementation("me.whereareiam.parley:parley:<version>")
     implementation("me.whereareiam.parley:provider-anthropic:<version>")
     implementation("me.whereareiam.parley:provider-openai:<version>")
 }
