@@ -14,6 +14,8 @@ langchain4j = "1.25.0"
 jgit = "7.8.1.202611041320-r"
 slf4j = "2.0.17"
 jackson = "2.23.0"
+jackson-annotations = "2.23"
+conditia = "dev-3090ccb"
 
 # testing
 junit = "6.1.3"
@@ -32,6 +34,10 @@ langchain4j-core = { group = "dev.langchain4j", name = "langchain4j-core", versi
 langchain4j-anthropic = { group = "dev.langchain4j", name = "langchain4j-anthropic", version.ref = "langchain4j" }
 langchain4j-openai = { group = "dev.langchain4j", name = "langchain4j-open-ai", version.ref = "langchain4j" }
 jgit = { group = "org.eclipse.jgit", name = "org.eclipse.jgit", version.ref = "jgit" }
+jackson-annotations = { group = "com.fasterxml.jackson.core", name = "jackson-annotations", version.ref = "jackson-annotations" }
+conditia-api = { group = "me.whereareiam.conditia", name = "conditia-api", version.ref = "conditia" }
+conditia-testing = { group = "me.whereareiam.conditia", name = "conditia-testing", version.ref = "conditia" }
+conditia-common = { group = "me.whereareiam.conditia", name = "conditia-common", version.ref = "conditia" }
 jackson-databind = { group = "com.fasterxml.jackson.core", name = "jackson-databind", version.ref = "jackson" }
 slf4j-api = { group = "org.slf4j", name = "slf4j-api", version.ref = "slf4j" }
 
