@@ -1,0 +1,68 @@
+package me.whereareiam.parley.common.agent;
+
+import dev.langchain4j.agent.tool.ToolExecutionRequest;
+import dev.langchain4j.agent.tool.ToolSpecification;
+import dev.langchain4j.data.message.ToolExecutionResultMessage;
+import me.whereareiam.parley.model.feature.Contribution;
+import me.whereareiam.parley.model.feature.Tool;
+import org.jetbrains.annotations.NotNull;
+
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * The tools of one answer, by name: what the model is told about them, and what runs when it calls one.
+ */
+final class Toolbox {
+	private final Map<String, Tool> tools = new LinkedHashMap<>();
+
+	/**
+	 * Collects the tools the features contributed.
+	 *
+	 * @param contributions what the features added
+	 * @throws IllegalStateException when two tools have the same name
+	 */
+	Toolbox(@NotNull List<Contribution> contributions) {
+		for (Contribution contribution : contributions)
+			for (Tool tool : contribution.getTools())
+				if (tools.putIfAbsent(tool.getSpecification().name(), tool) != null) throw duplicate(tool);
+	}
+
+	private static IllegalStateException duplicate(Tool tool) {
+		return new IllegalStateException("Two features contribute a tool named '" + tool.getSpecification().name() + "'");
+	}
+
+	/**
+	 * What the model is told about the tools.
+	 *
+	 * @return the specifications, in the order they were contributed
+	 */
+	@NotNull List<ToolSpecification> specifications() {
+		return tools.values().stream().map(Tool::getSpecification).toList();
+	}
+
+	/**
+	 * Whether there are any tools.
+	 *
+	 * @return whether there are none
+	 */
+	boolean isEmpty() {
+		return tools.isEmpty();
+	}
+
+	/**
+	 * Runs a tool the model called.
+	 *
+	 * @param request the model's call
+	 * @return the result the model reads; for a tool that does not exist, a sentence saying so
+	 */
+	@NotNull ToolExecutionResultMessage run(@NotNull ToolExecutionRequest request) {
+		Tool tool = tools.get(request.name());
+		String result = tool == null
+				? "There is no tool named '" + request.name() + "'."
+				: tool.getAction().run(request.arguments() == null ? "{}" : request.arguments());
+
+		return ToolExecutionResultMessage.from(request, result);
+	}
+}
