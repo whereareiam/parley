@@ -18,14 +18,17 @@ When changing behavior:
 
 ### Module Map
 
-- `parley-api`: `Agent`, `Transcript`, `AgentFeature`, `ProviderProtocol`; `model` (`AgentSettings`, `ParleySettings`), `model/chat` (`ChatScope`, `Speaker`, `Utterance`, `Exchange`, `Reply`), `model/feature` (`Contribution`, `Tool`), `model/provider` (`ProviderSettings`, `ModelReference`, `ChainSettings`, `HealthSettings`, `Failure`); `type` (`ScopeKind`, `FailureKind`); `exception` (`ParleyException`, `ChainExhaustedException`, `RefusedRequestException`).
-- `parley-common`: `Parley` is the door; `chain` (`ProviderChain`, `Health`, `FailureReading`), `agent` (`ChatAgent`, `Conversation`, `Toolbox`).
+- `parley-api`: `Agent`, `Transcript`, `AgentFeature`, `ProviderProtocol`; `model` (`AgentSettings`, `ParleySettings`), `model/chat` (`ChatScope`, `Speaker`, `Utterance`, `Exchange`, `Attachment`, `Reply`, `ToolUse`), `model/feature` (`Contribution`, `Tool` with its builder, `Tool.Arguments`), `model/provider` (`ProviderSettings`, `ModelReference`, `ChainSettings`, `HealthSettings`, `Failure`); `type` (`ScopeKind`, `FailureKind`); `exception` (`ParleyException`, `ChainExhaustedException`, `RefusedRequestException`, `ToolArgumentException`).
+- `parley-common`: `Parley` is the door; `chain` (`ProviderChain`, `Health`, `FailureReading`), `agent` (`ChatAgent`, `Conversation`, `Toolbox`, `JsonArguments`).
 - `parley-provider/provider-anthropic`, `provider-openai`: one protocol each, on LangChain4j's clients.
 - `parley-feature/feature-standing`: `standing-api` (`Standing`, `StandingStore`, `Stance`), `standing-points` (`PointsStanding`, `StandingFeature`, `PointsSettings`, `Band`).
+- `parley-feature/feature-clock` (`ClockFeature`: `now`), `feature-chance` (`ChanceFeature`: `roll`, `pick`).
+- `parley-feature/feature-memory`: `memory-api` (`NoteStore`, `Note`), `memory-notes` (`NotesFeature`: `remember`).
+- `parley-feature/feature-profile`: `profile-api` (`ProfileSource`, `Profile`), `profile-tool` (`ProfileFeature`: `member_info`).
 - `parley-feature/feature-trigger`: `trigger-api` (`Heard`), `trigger-conditia` (`WordsCondition`, `PatternCondition`, `MentionCondition`, `ReplyCondition`, `QuietCondition`, `TriggerParts`, `TriggerTypes`; Conditia is `compileOnly`, the host brings it).
 - `parley-feature/feature-knowledge`: `knowledge-api` (`Sandbox`, `KnowledgeSource`), `knowledge-sandbox` (`FolderSandbox`, `SandboxFeature`, `Pruning`, the tools), `knowledge-source/source-git` (`GitSource`), `knowledge-source/source-files` (`FilesSource`).
-- `parley-testing`: `ScriptedModel`, `ScriptedProtocol`, `MemoryTranscript`.
-- `parley-live`: the live suite (`FailoverTest`, `HistoryTest`, `StandingTest`, `KnowledgeTest`), tests only, never published, run by `liveTest`.
+- `parley-testing`: `ScriptedModel`, `ScriptedProtocol`, `MemoryTranscript`, `TestArguments`.
+- `parley-live`: the live suite (`FailoverTest`, `HistoryTest`, `StandingTest`, `KnowledgeTest`, `MemoryTest`, `ClockTest`), tests only, never published, run by `liveTest`.
 - `build-logic/`: `module-java` (group `me.whereareiam.parley`, Java 21, Lombok, JetBrains annotations, JUnit, publication), `module-api`, `module-compilation` (what every module shares), `module-suite` (the live suite's `liveTest`), `packaging-publication`.
 - `docs/content/`: guides for hosts and contributors.
 
@@ -93,7 +96,7 @@ A merged pull request lands in the release draft as `* <title> ([#<number>](<url
 
 Areas for behavior hosts, features and providers notice:
 
-`Agents`, `Chains`, `Providers`, `Standing`, `Knowledge`, `Triggers`, `Testing`
+`Agents`, `Chains`, `Providers`, `Tools`, `Standing`, `Memory`, `Profiles`, `Knowledge`, `Triggers`, `Testing`
 
 - reuse an existing area whenever one fits
 - add a new area only for something readers recognise by that name, such as a new adapter or platform, and add it to this list, to the issue template's areas and to the pull request template in the same pull request

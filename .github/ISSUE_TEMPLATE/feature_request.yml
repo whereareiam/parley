@@ -33,7 +33,10 @@ body:
         - Agents
         - Chains
         - Providers
+        - Tools
         - Standing
+        - Memory
+        - Profiles
         - Knowledge
         - Triggers
         - Testing

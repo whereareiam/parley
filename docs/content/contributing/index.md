@@ -12,7 +12,7 @@ The build uses a Java 21 toolchain and downloads one when the machine has none.
 
 ## The live suite
 
-`parley-live` holds tests that ask a real provider: a chain whose first provider refuses the key falls through to the real one, an agent follows who said what in a shared channel, rude and kind messages move a member's standing, and an agent looks things up in a sandbox and does not make up what it lacks. They spend tokens, so `test` and `build` leave them out; `liveTest` runs them:
+`parley-live` holds tests that ask a real provider: a chain whose first provider refuses the key falls through to the real one, an agent follows who said what in a shared channel, rude and kind messages move a member's standing, and an agent looks things up in a sandbox and does not make up what it lacks, remembers what a member told it, and reads the clock. They spend tokens, so `test` and `build` leave them out; `liveTest` runs them:
 
 ```bash
 PARLEY_LIVE_KEY_FILE=/path/to/key ./gradlew :parley-live:liveTest
@@ -29,6 +29,14 @@ parley-provider/
   provider-anthropic/               the Claude API
   provider-openai/                  OpenAI's protocol
 parley-feature/
+  feature-clock/                    ClockFeature: now
+  feature-chance/                   ChanceFeature: roll, pick
+  feature-memory/
+    memory-api/                     NoteStore, Note
+    memory-notes/                   NotesFeature: remember
+  feature-profile/
+    profile-api/                    ProfileSource, Profile
+    profile-tool/                   ProfileFeature: member_info
   feature-standing/
     standing-api/                   Standing, StandingStore, Stance
     standing-points/                PointsStanding, StandingFeature
@@ -41,7 +49,7 @@ parley-feature/
     knowledge-source/
       source-git/                   GitSource
       source-files/                 FilesSource
-parley-testing/                     ScriptedModel, ScriptedProtocol, MemoryTranscript
+parley-testing/                     ScriptedModel, ScriptedProtocol, MemoryTranscript, TestArguments
 parley-live/                        the live suite, tests only, never published
 ```
 
@@ -49,7 +57,7 @@ Modules depend only on APIs: providers and features on `parley-api` and their fa
 
 ## Where things are decided
 
-- `ChatAgent` builds the messages (`Conversation`), runs the tools (`Toolbox`) and asks its chain; the last round of tools offers none, so the model answers.
+- `ChatAgent` builds the messages (`Conversation`), runs the tools (`Toolbox`, which parses their arguments with `JsonArguments` and answers a `ToolArgumentException` to the model) and asks its chain; the last round of tools offers none, so the model answers.
 - `ProviderChain` asks its models in order; `FailureReading` reads a failure from LangChain4j's exception and the HTTP status beneath it; `Health` keeps what is skipped and until when.
 - `FolderSandbox` fills, prunes and swaps fillings; `SandboxPath` keeps every tool inside the sandbox.
 
