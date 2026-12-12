@@ -4,6 +4,10 @@ plugins {
 
 description = "Parley's triggers as Conditia conditions: words, a pattern, a mention, a reply and a quiet chat."
 
+toolkitPublish {
+    artifactId = "parley-trigger-conditia"
+}
+
 dependencies {
     api(projects.parleyFeature.featureTrigger.triggerApi)
 

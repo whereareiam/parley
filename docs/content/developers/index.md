@@ -9,21 +9,22 @@ Parley builds on [LangChain4j](https://docs.langchain4j.dev): a chain is a LangC
 
 ## Dependencies
 
-Parley is published to the [public Maven registry](https://registry.whereareiam.me/maven/packages) under the group `me.whereareiam.parley`, and needs Java 21.
+Parley is published to the [public Maven registry](https://registry.whereareiam.me/maven/packages) under the group `me.whereareiam.parley`, and needs Java 21. Every artifact's name starts with `parley`, and `parley-bom` holds all their versions, so a host names the version once.
 
 | Artifact | What it holds |
 | --- | --- |
 | `parley-api` | `Agent`, `Transcript`, `AgentFeature`, `ProviderProtocol`; the models `Exchange`, `Attachment`, `Reply`, `ToolUse`, `ChatScope`, `Speaker`, `Utterance`, `Contribution`, `Tool`, the settings, and the exceptions |
 | `parley` | `Parley`, the door a host builds its agents with; it brings `parley-api` and Parley's standard implementation, `parley-common`, which a host never names |
-| `provider-anthropic` | `AnthropicProtocol`: the Claude API |
-| `provider-openai` | `OpenAiProtocol`: OpenAI's API and every API that speaks its protocol, such as resellers' |
-| `standing-api`, `standing-points` | how an agent regards each member: [Standing](../standing/index.md) |
-| `knowledge-api`, `knowledge-sandbox`, `source-git`, `source-files` | prepared folders an agent reads: [Knowledge](../knowledge/index.md) |
-| `memory-api`, `memory-notes` | notes an agent keeps about members: [Memory](../memory/index.md) |
-| `profile-api`, `profile-tool` | the host's facts about members, asked with `member_info`: [Profiles](../profiles/index.md) |
-| `feature-clock`, `feature-chance` | the general tools `now`, `roll` and `pick`: [Tools](../tools/index.md) |
-| `trigger-api`, `trigger-conditia` | when an agent answers, as Conditia conditions: [Triggers](../triggers/index.md) |
+| `parley-anthropic` | `AnthropicProtocol`: the Claude API |
+| `parley-openai` | `OpenAiProtocol`: OpenAI's API and every API that speaks its protocol, such as resellers' |
+| `parley-standing-api`, `parley-standing-points` | how an agent regards each member: [Standing](../standing/index.md) |
+| `parley-knowledge-api`, `parley-knowledge-sandbox`, `parley-source-git`, `parley-source-files` | prepared folders an agent reads: [Knowledge](../knowledge/index.md) |
+| `parley-memory-api`, `parley-memory-notes` | notes an agent keeps about members: [Memory](../memory/index.md) |
+| `parley-profile-api`, `parley-profile-tool` | the host's facts about members, asked with `member_info`: [Profiles](../profiles/index.md) |
+| `parley-clock`, `parley-chance` | the general tools `now`, `roll` and `pick`: [Tools](../tools/index.md) |
+| `parley-trigger-api`, `parley-trigger-conditia` | when an agent answers, as Conditia conditions: [Triggers](../triggers/index.md) |
 | `parley-testing` | `ScriptedModel`, `ScriptedProtocol`, `MemoryTranscript` for tests |
+| `parley-bom` | the versions of all of the above, for `platform(...)` |
 
 ```kotlin
 repositories {
@@ -31,9 +32,10 @@ repositories {
 }
 
 dependencies {
-    implementation("me.whereareiam.parley:parley:<version>")
-    implementation("me.whereareiam.parley:provider-anthropic:<version>")
-    implementation("me.whereareiam.parley:provider-openai:<version>")
+    implementation(platform("me.whereareiam.parley:parley-bom:<version>"))
+    implementation("me.whereareiam.parley:parley")
+    implementation("me.whereareiam.parley:parley-anthropic")
+    implementation("me.whereareiam.parley:parley-openai")
 }
 ```
 

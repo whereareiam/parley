@@ -22,6 +22,10 @@ defaultTasks("build")
 // implementation in parley-common, which no host compiles against.
 description = "Parley: the door a host builds its agents with."
 
+toolkitPublish {
+    artifactId = "parley"
+}
+
 extensions.configure<ArchitectureExtension> {
     kind = assembly
 }

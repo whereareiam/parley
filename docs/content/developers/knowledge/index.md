@@ -24,8 +24,8 @@ Agent helper = parley.agent(agentSettings, transcript, List.of(knowledge));
 
 | Source | Artifact | Fills its folder with |
 | --- | --- | --- |
-| `GitSource` | `source-git` | a repository at a branch or tag, cloned without history; `.git` is removed. A `token` reads a private repository. |
-| `FilesSource` | `source-files` | a folder of the host's, such as notes and instructions meant for the agent alone |
+| `GitSource` | `parley-source-git` | a repository at a branch or tag, cloned without history; `.git` is removed. A `token` reads a private repository. |
+| `FilesSource` | `parley-source-files` | a folder of the host's, such as notes and instructions meant for the agent alone |
 
 Each source fills a folder of its name. A `SandboxPart` keeps only the files its glob patterns include, relative to that folder; no patterns keep every file. Links are never kept.
 

@@ -4,6 +4,10 @@ plugins {
 
 description = "Parley's git source: a repository at a branch or tag, cloned without history into a sandbox."
 
+toolkitPublish {
+    artifactId = "parley-source-git"
+}
+
 dependencies {
     api(projects.parleyFeature.featureKnowledge.knowledgeApi)
 

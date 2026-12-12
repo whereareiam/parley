@@ -28,6 +28,7 @@ dependencyResolutionManagement {
 }
 
 include(":parley-api")
+include(":parley-bom")
 include(":parley-common")
 
 include(":parley-provider:provider-anthropic")
