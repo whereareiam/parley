@@ -1,4 +1,4 @@
-package me.whereareiam.parley.model.chat;
+package me.whereareiam.parley.model.answer;
 
 import lombok.Value;
 import org.jetbrains.annotations.NotNull;

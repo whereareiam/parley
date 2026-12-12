@@ -18,7 +18,7 @@ When changing behavior:
 
 ### Module Map
 
-- `parley-api`: `Agent`, `Transcript`, `AgentFeature`, `ProviderProtocol`; `model` (`AgentSettings`, `ParleySettings`), `model/chat` (`ChatScope`, `Speaker`, `Utterance`, `Exchange`, `Attachment`, `Reply`, `ToolUse`), `model/feature` (`Contribution`, `Tool` with its builder, `Tool.Arguments`), `model/provider` (`ProviderSettings`, `ModelReference`, `ChainSettings`, `HealthSettings`, `Failure`); `type` (`ScopeKind`, `FailureKind`); `exception` (`ParleyException`, `ChainExhaustedException`, `RefusedRequestException`, `ToolArgumentException`).
+- `parley-api`: `Agent`, `Transcript`, `AgentFeature`, `ProviderProtocol`; `model` (`AgentSettings`, `ParleySettings`), `model/chat` (`ChatScope`, `Speaker`, `Utterance`, `Exchange`, `Attachment`, `Reply`, `ToolUse`, `Usage`), `model/feature` (`Contribution`, `Tool` with its builder, `Tool.Arguments`), `model/provider` (`ProviderSettings`, `ModelReference`, `ChainSettings`, `HealthSettings`, `Failure`); `type` (`ScopeKind`, `FailureKind`); `exception` (`ParleyException`, `ChainExhaustedException`, `RefusedRequestException`, `ToolArgumentException`).
 - `parley-common`: `Parley` is the door; `chain` (`ProviderChain`, `Health`, `FailureReading`), `agent` (`ChatAgent`, `Conversation`, `Toolbox`, `JsonArguments`).
 - `parley-provider/provider-anthropic`, `provider-openai`: one protocol each, on LangChain4j's clients.
 - `parley-feature/feature-standing`: `standing-api` (`Standing`, `StandingStore`, `Stance`), `standing-points` (`PointsStanding`, `StandingFeature`, `PointsSettings`, `Band`).

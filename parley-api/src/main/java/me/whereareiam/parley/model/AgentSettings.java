@@ -36,4 +36,10 @@ public class AgentSettings {
 	 */
 	@Builder.Default
 	int toolRounds = 6;
+
+	/**
+	 * The most tokens one of its answers may have, whatever the provider allows; 0, the default, for the provider's own.
+	 */
+	@Builder.Default
+	int maxReply = 0;
 }

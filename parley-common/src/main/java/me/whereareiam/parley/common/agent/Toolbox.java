@@ -3,7 +3,7 @@ package me.whereareiam.parley.common.agent;
 import dev.langchain4j.agent.tool.ToolExecutionRequest;
 import dev.langchain4j.agent.tool.ToolSpecification;
 import me.whereareiam.parley.exception.ToolArgumentException;
-import me.whereareiam.parley.model.chat.ToolUse;
+import me.whereareiam.parley.model.answer.ToolUse;
 import me.whereareiam.parley.model.feature.Contribution;
 import me.whereareiam.parley.model.feature.Tool;
 import org.jetbrains.annotations.NotNull;

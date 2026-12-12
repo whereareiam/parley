@@ -1,9 +1,9 @@
 package me.whereareiam.parley.live;
 
 import me.whereareiam.parley.feature.clock.ClockFeature;
+import me.whereareiam.parley.model.answer.Reply;
 import me.whereareiam.parley.model.chat.ChatScope;
 import me.whereareiam.parley.model.chat.Exchange;
-import me.whereareiam.parley.model.chat.Reply;
 import me.whereareiam.parley.model.chat.Speaker;
 import me.whereareiam.parley.testing.MemoryTranscript;
 import org.junit.jupiter.api.Tag;

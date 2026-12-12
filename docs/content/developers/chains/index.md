@@ -41,7 +41,10 @@ ProviderSettings.builder().name("willow").protocol("openai").url("https://api.hi
 | `ProviderSettings.maxTokens` | 4096 | the most tokens one answer may have |
 | `AgentSettings.historyLimit` | 30 | the most messages of the scope's history the agent sees |
 | `AgentSettings.toolRounds` | 6 | the most times the agent may call tools before it must answer |
+| `AgentSettings.maxReply` | the provider's | the most tokens one of the agent's answers may have, whatever the provider allows |
 
 The Claude API's instructions are cached, since they repeat with every message. Each model's own retries are off: the chain decides what follows a failure.
+
+`Reply.getUsage()` gives the tokens an answer took over all its requests, tool rounds included, so a host can budget them.
 
 A chain is itself a LangChain4j `ChatModel` (`parley.chain("smart")`), so LangChain4j's own services can ask it too.
