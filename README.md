@@ -17,6 +17,8 @@ Reply reply = helper.respond(new Exchange(messageId, ChatScope.thread(threadId),
 - **Scopes**: a channel shared by everyone in it, one member's own talk, or a thread.
 - **Standing**: points per member, nudged by how they talk, which pick the agent's tone.
 - **Triggers**: when an agent answers, written as Conditia conditions (`words`, `pattern`, `mention`, `reply`, `quiet`) beside the host's own.
+- **Memory and profiles**: notes an agent keeps about each member, and the host's facts it asks with `member_info`.
+- **Tools**: written in a few lines with `Tool.named(…)`, arguments parsed for you; `now`, `roll` and `pick` ship with it.
 - **Knowledge**: prepared sandboxes filled from git repositories and folders, read with search and read tools; nothing is fetched while the agent answers.
 
 Parley builds on [LangChain4j](https://docs.langchain4j.dev) and needs Java 21 and no Spring.
@@ -28,6 +30,9 @@ Parley builds on [LangChain4j](https://docs.langchain4j.dev) and needs Java 21 a
 - [Standing](docs/content/developers/standing/index.md)
 - [Knowledge](docs/content/developers/knowledge/index.md)
 - [Triggers](docs/content/developers/triggers/index.md)
+- [Memory](docs/content/developers/memory/index.md)
+- [Profiles](docs/content/developers/profiles/index.md)
+- [Tools](docs/content/developers/tools/index.md)
 - [Extending](docs/content/developers/extending/index.md)
 - [Contributing](docs/content/contributing/index.md)
 

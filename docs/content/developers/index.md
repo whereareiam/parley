@@ -13,12 +13,15 @@ Parley is published to the [public Maven registry](https://registry.whereareiam.
 
 | Artifact | What it holds |
 | --- | --- |
-| `parley-api` | `Agent`, `Transcript`, `AgentFeature`, `ProviderProtocol`; the models `Exchange`, `Reply`, `ChatScope`, `Speaker`, `Utterance`, `Contribution`, `Tool`, the settings, and the exceptions |
+| `parley-api` | `Agent`, `Transcript`, `AgentFeature`, `ProviderProtocol`; the models `Exchange`, `Attachment`, `Reply`, `ToolUse`, `ChatScope`, `Speaker`, `Utterance`, `Contribution`, `Tool`, the settings, and the exceptions |
 | `parley-common` | `Parley`, the door a host builds its agents with; `ProviderChain`, `ChatAgent` |
 | `provider-anthropic` | `AnthropicProtocol`: the Claude API |
 | `provider-openai` | `OpenAiProtocol`: OpenAI's API and every API that speaks its protocol, such as resellers' |
 | `standing-api`, `standing-points` | how an agent regards each member: [Standing](../standing/index.md) |
 | `knowledge-api`, `knowledge-sandbox`, `source-git`, `source-files` | prepared folders an agent reads: [Knowledge](../knowledge/index.md) |
+| `memory-api`, `memory-notes` | notes an agent keeps about members: [Memory](../memory/index.md) |
+| `profile-api`, `profile-tool` | the host's facts about members, asked with `member_info`: [Profiles](../profiles/index.md) |
+| `feature-clock`, `feature-chance` | the general tools `now`, `roll` and `pick`: [Tools](../tools/index.md) |
 | `trigger-api`, `trigger-conditia` | when an agent answers, as Conditia conditions: [Triggers](../triggers/index.md) |
 | `parley-testing` | `ScriptedModel`, `ScriptedProtocol`, `MemoryTranscript` for tests |
 
@@ -65,11 +68,13 @@ Keys never go into a settings file: read them from the environment or the host's
 
 The agent reads its scope's history from the host's `Transcript`: `recent(exchange, limit)` returns the latest messages of the exchange's scope before its message (`Exchange.id`, the host's id of it), oldest first. A chat that keeps its own history, such as a Discord channel, reads it from there and leaves `record` alone. A scope with no such place, such as one member across channels, keeps it itself in `record`, which the agent calls with the member's message and then its answer.
 
-Messages from people reach the model as `Name: text`, so it can follow several people in one channel.
+Messages from people reach the model as `Name: text`, so it can follow several people in one channel. Text files a member attached, such as a crash log, go with their message as `Exchange` attachments, each under its name.
 
 ## Next
 
 - [Chains](../chains/index.md): providers, models, and what happens when one fails.
 - [Standing](../standing/index.md) and [Knowledge](../knowledge/index.md): what an agent can have besides its chain.
 - [Triggers](../triggers/index.md): when it answers, as Conditia conditions.
+- [Memory](../memory/index.md) and [Profiles](../profiles/index.md): what an agent knows about members.
+- [Tools](../tools/index.md): writing tools, and `now`, `roll` and `pick`.
 - [Extending](../extending/index.md): features and protocols of your own.
