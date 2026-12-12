@@ -1,4 +1,4 @@
-package me.whereareiam.parley.model.chat;
+package me.whereareiam.parley.model.answer;
 
 import lombok.Value;
 import me.whereareiam.parley.model.provider.ModelReference;
@@ -27,15 +27,22 @@ public class Reply {
 	@NotNull List<ToolUse> tools;
 
 	/**
+	 * The tokens the answer took.
+	 */
+	@NotNull Usage usage;
+
+	/**
 	 * Creates an answer.
 	 *
 	 * @param text  the answer
 	 * @param model the model that wrote it
 	 * @param tools the tools the model called while answering, in order
+	 * @param usage the tokens the answer took
 	 */
-	public Reply(@NotNull String text, @NotNull ModelReference model, @NotNull List<ToolUse> tools) {
+	public Reply(@NotNull String text, @NotNull ModelReference model, @NotNull List<ToolUse> tools, @NotNull Usage usage) {
 		this.text = text;
 		this.model = model;
 		this.tools = List.copyOf(tools);
+		this.usage = usage;
 	}
 }

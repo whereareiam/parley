@@ -2,8 +2,8 @@ package me.whereareiam.parley;
 
 import me.whereareiam.parley.exception.ChainExhaustedException;
 import me.whereareiam.parley.exception.RefusedRequestException;
+import me.whereareiam.parley.model.answer.Reply;
 import me.whereareiam.parley.model.chat.Exchange;
-import me.whereareiam.parley.model.chat.Reply;
 import org.jetbrains.annotations.NotNull;
 
 /**

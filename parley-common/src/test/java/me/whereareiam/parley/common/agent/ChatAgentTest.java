@@ -11,12 +11,13 @@ import me.whereareiam.parley.AgentFeature;
 import me.whereareiam.parley.common.chain.Health;
 import me.whereareiam.parley.common.chain.ProviderChain;
 import me.whereareiam.parley.model.AgentSettings;
+import me.whereareiam.parley.model.answer.Reply;
+import me.whereareiam.parley.model.answer.ToolUse;
+import me.whereareiam.parley.model.answer.Usage;
 import me.whereareiam.parley.model.chat.Attachment;
 import me.whereareiam.parley.model.chat.ChatScope;
 import me.whereareiam.parley.model.chat.Exchange;
-import me.whereareiam.parley.model.chat.Reply;
 import me.whereareiam.parley.model.chat.Speaker;
-import me.whereareiam.parley.model.chat.ToolUse;
 import me.whereareiam.parley.model.chat.Utterance;
 import me.whereareiam.parley.model.feature.Contribution;
 import me.whereareiam.parley.model.feature.Tool;
@@ -126,6 +127,19 @@ class ChatAgentTest {
 
 		assertEquals("q must be a text.", reply.getTools().getFirst().getResult());
 		assertEquals("q must be a text.", ((ToolExecutionResultMessage) model.requests().get(1).messages().getLast()).text());
+	}
+
+	@Test
+	void anAgentsReplyCap_IsAskedOfTheModelAndTheTokensAreCounted() {
+		model.calls("lookup", "{\"q\":\"x\"}").says("Short", 120, 15);
+		Tool lookup = Tool.named("lookup").text("q", "What").action(arguments -> "found");
+		AgentSettings settings = AgentSettings.builder().name("Yui").chain("chat").instructions("").maxReply(400).build();
+
+		Reply reply = new ChatAgent(settings, chain, transcript, List.of(exchange -> new Contribution(List.of(), List.of(lookup))))
+				.respond(new Exchange("m1", GENERAL, ANN, "?"));
+
+		assertEquals(400, model.requests().getFirst().maxOutputTokens());
+		assertEquals(new Usage(120, 15), reply.getUsage());
 	}
 
 	@Test

@@ -6,6 +6,7 @@ import dev.langchain4j.exception.HttpException;
 import dev.langchain4j.model.chat.ChatModel;
 import dev.langchain4j.model.chat.request.ChatRequest;
 import dev.langchain4j.model.chat.response.ChatResponse;
+import dev.langchain4j.model.output.TokenUsage;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.ArrayDeque;
@@ -31,6 +32,20 @@ public final class ScriptedModel implements ChatModel {
 	 */
 	public @NotNull ScriptedModel says(@NotNull String text) {
 		script.add(() -> ChatResponse.builder().aiMessage(AiMessage.from(text)).build());
+		return this;
+	}
+
+	/**
+	 * Next answers with words, and reports the tokens it took.
+	 *
+	 * @param text   the words
+	 * @param input  the tokens it read
+	 * @param output the tokens it wrote
+	 * @return this model
+	 */
+	public @NotNull ScriptedModel says(@NotNull String text, int input, int output) {
+		script.add(() -> ChatResponse.builder().aiMessage(AiMessage.from(text)).tokenUsage(new TokenUsage(input, output)).build());
+
 		return this;
 	}
 

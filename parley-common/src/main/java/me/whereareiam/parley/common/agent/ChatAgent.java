@@ -6,16 +6,18 @@ import dev.langchain4j.data.message.ChatMessage;
 import dev.langchain4j.data.message.ToolExecutionResultMessage;
 import dev.langchain4j.model.chat.request.ChatRequest;
 import dev.langchain4j.model.chat.request.ToolChoice;
+import dev.langchain4j.model.output.TokenUsage;
 import lombok.RequiredArgsConstructor;
 import me.whereareiam.parley.Agent;
 import me.whereareiam.parley.AgentFeature;
 import me.whereareiam.parley.Transcript;
 import me.whereareiam.parley.common.chain.ProviderChain;
 import me.whereareiam.parley.model.AgentSettings;
+import me.whereareiam.parley.model.answer.Reply;
+import me.whereareiam.parley.model.answer.ToolUse;
+import me.whereareiam.parley.model.answer.Usage;
 import me.whereareiam.parley.model.chat.Exchange;
-import me.whereareiam.parley.model.chat.Reply;
 import me.whereareiam.parley.model.chat.Speaker;
-import me.whereareiam.parley.model.chat.ToolUse;
 import me.whereareiam.parley.model.chat.Utterance;
 import me.whereareiam.parley.model.feature.Contribution;
 import org.jetbrains.annotations.NotNull;
@@ -57,13 +59,15 @@ public final class ChatAgent implements Agent {
 	// The last round offers no tools, so the model has to answer in words; what it says then is the answer.
 	private Reply answer(List<ChatMessage> messages, Toolbox toolbox) {
 		List<ToolUse> uses = new ArrayList<>();
+		Usage usage = Usage.none();
 		for (int round = 0; ; round++) {
 			boolean last = toolbox.isEmpty() || round >= settings.getToolRounds();
 			ProviderChain.Answer answer = chain.answer(request(messages, toolbox, last));
 			AiMessage message = answer.getResponse().aiMessage();
+			usage = usage.plus(usage(answer.getResponse().tokenUsage()));
 
 			if (last || !message.hasToolExecutionRequests())
-				return new Reply(Objects.requireNonNullElse(message.text(), ""), answer.getModel(), uses);
+				return new Reply(Objects.requireNonNullElse(message.text(), ""), answer.getModel(), uses, usage);
 
 			messages.add(message);
 			for (ToolExecutionRequest call : message.toolExecutionRequests()) {
@@ -74,8 +78,15 @@ public final class ChatAgent implements Agent {
 		}
 	}
 
-	private static ChatRequest request(List<ChatMessage> messages, Toolbox toolbox, boolean last) {
+	private static Usage usage(TokenUsage tokens) {
+		if (tokens == null) return Usage.none();
+
+		return new Usage(Objects.requireNonNullElse(tokens.inputTokenCount(), 0), Objects.requireNonNullElse(tokens.outputTokenCount(), 0));
+	}
+
+	private ChatRequest request(List<ChatMessage> messages, Toolbox toolbox, boolean last) {
 		ChatRequest.Builder request = ChatRequest.builder().messages(messages);
+		if (settings.getMaxReply() > 0) request.maxOutputTokens(settings.getMaxReply());
 		if (!toolbox.isEmpty())
 			request.toolSpecifications(toolbox.specifications()).toolChoice(last ? ToolChoice.NONE : ToolChoice.AUTO);
 
