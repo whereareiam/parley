@@ -7,6 +7,7 @@ description = "Parley's standard agents and chains: the door hosts build their a
 dependencies {
     api(projects.parleyApi)
 
+    implementation(libs.jackson.databind)
     implementation(libs.slf4j.api)
 
     testImplementation(projects.parleyTesting)

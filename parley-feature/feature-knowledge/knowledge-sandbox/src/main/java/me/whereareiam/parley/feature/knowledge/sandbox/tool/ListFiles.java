@@ -1,8 +1,8 @@
 package me.whereareiam.parley.feature.knowledge.sandbox.tool;
 
-import dev.langchain4j.agent.tool.ToolSpecification;
-import dev.langchain4j.model.chat.request.json.JsonObjectSchema;
+import me.whereareiam.parley.exception.ToolArgumentException;
 import me.whereareiam.parley.feature.knowledge.Sandbox;
+import me.whereareiam.parley.model.feature.Tool;
 import org.jetbrains.annotations.NotNull;
 
 import java.io.IOException;
@@ -25,21 +25,16 @@ public final class ListFiles extends FolderTool {
 	}
 
 	@Override
-	protected @NotNull ToolSpecification specification() {
-		return ToolSpecification.builder()
-				.name("list_files")
-				.description("Lists the files and folders directly in a folder of your knowledge; folders end with a slash.")
-				.parameters(JsonObjectSchema.builder()
-						.addStringProperty("path", "The folder, relative to the knowledge folder; empty for its top")
-						.build())
-				.build();
+	public @NotNull Tool tool() {
+		return Tool.named("list_files")
+				.describedAs("Lists the files and folders directly in a folder of your knowledge; folders end with a slash.")
+				.optionalText("path", "The folder, relative to the knowledge folder; its top when left out")
+				.action(arguments -> onFolder(folder -> list(folder, arguments.optionalText("path").orElse(""))));
 	}
 
-	@Override
-	protected @NotNull String run(@NotNull Path folder, @NotNull Arguments arguments) throws IOException {
-		String written = arguments.text("path", "");
+	private static String list(Path folder, String written) throws IOException {
 		Path directory = SandboxPath.resolve(folder, written);
-		if (!Files.isDirectory(directory)) throw new IllegalArgumentException("'" + written + "' is a file; read it with read_file.");
+		if (!Files.isDirectory(directory)) throw new ToolArgumentException("'" + written + "' is a file; read it with read_file.");
 
 		try (Stream<Path> children = Files.list(directory)) {
 			String listing = children.sorted()

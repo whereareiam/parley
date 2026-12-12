@@ -1,12 +1,8 @@
 package me.whereareiam.parley.feature.standing.points;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import dev.langchain4j.agent.tool.ToolSpecification;
-import dev.langchain4j.model.chat.request.json.JsonObjectSchema;
 import lombok.RequiredArgsConstructor;
 import me.whereareiam.parley.AgentFeature;
+import me.whereareiam.parley.exception.ToolArgumentException;
 import me.whereareiam.parley.feature.standing.model.Stance;
 import me.whereareiam.parley.model.chat.Exchange;
 import me.whereareiam.parley.model.chat.Speaker;
@@ -27,8 +23,6 @@ public final class StandingFeature implements AgentFeature {
 	 */
 	static final String TOOL = "note_impression";
 
-	private static final ObjectMapper JSON = new ObjectMapper();
-
 	private final @NotNull PointsStanding standing;
 
 	@Override
@@ -39,36 +33,25 @@ public final class StandingFeature implements AgentFeature {
 				+ standing.band(stance.getPoints()).getInstruction()
 				+ " Before you answer their last message, call " + TOOL + " once to record how it came across.";
 
-		return new Contribution(List.of(regard), List.of(new Tool(specification(), arguments -> note(speaker, arguments))));
+		return new Contribution(List.of(regard), List.of(tool(speaker)));
 	}
 
-	private ToolSpecification specification() {
+	private Tool tool(Speaker speaker) {
 		int maxDelta = standing.maxDelta();
-		return ToolSpecification.builder()
-				.name(TOOL)
-				.description("Records how the last message came across: positive for kind, thoughtful or helpful words, "
+
+		return Tool.named(TOOL)
+				.describedAs("Records how the last message came across: positive for kind, thoughtful or helpful words, "
 						+ "negative for rude, hostile or spiteful ones, 0 for ordinary talk.")
-				.parameters(JsonObjectSchema.builder()
-						.addIntegerProperty("delta", "From -" + maxDelta + " to " + maxDelta)
-						.addStringProperty("reason", "A few words on why")
-						.required("delta", "reason")
-						.build())
-				.build();
-	}
+				.whole("delta", "From -" + maxDelta + " to " + maxDelta)
+				.text("reason", "A few words on why")
+				.action(arguments -> {
+					int delta = arguments.whole("delta");
+					if (Math.abs(delta) > maxDelta)
+						throw new ToolArgumentException("delta must be from -" + maxDelta + " to " + maxDelta + ".");
 
-	private String note(Speaker speaker, String arguments) {
-		int maxDelta = standing.maxDelta();
-		JsonNode delta;
-		try {
-			delta = JSON.readTree(arguments).path("delta");
-		} catch (JsonProcessingException exception) {
-			return "The arguments are not JSON: " + exception.getOriginalMessage();
-		}
+					standing.adjust(speaker, delta);
 
-		if (!delta.canConvertToInt()) return "delta must be a whole number from -" + maxDelta + " to " + maxDelta + ".";
-
-		standing.adjust(speaker, delta.intValue());
-
-		return "Noted.";
+					return "Noted.";
+				});
 	}
 }

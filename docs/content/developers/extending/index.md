@@ -5,7 +5,7 @@ description: Features and protocols of your own.
 
 ## A feature
 
-A feature is anything an agent has besides its chain. Before each answer, the agent asks every feature for a `Contribution`: paragraphs added to its instructions, and tools the model may call. A tool is a LangChain4j `ToolSpecification` and the action that runs when the model calls it, with the model's arguments as a JSON object.
+A feature is anything an agent has besides its chain. Before each answer, the agent asks every feature for a `Contribution`: paragraphs added to its instructions, and tools the model may call, written as [Tools](../tools/index.md) describes.
 
 ```java
 public final class TimeFeature implements AgentFeature {
@@ -22,7 +22,7 @@ public final class TimeFeature implements AgentFeature {
 }
 ```
 
-A tool answers a mistake the model can correct, such as a path that does not exist, in words; an exception is a fault of the host or the feature and ends the answer. Two features must not contribute tools of the same name.
+A tool throws a `ToolArgumentException` for a mistake the model can correct, which Parley answers to the model; any other exception is a fault of the host or the feature and ends the answer. Two features must not contribute tools of the same name.
 
 ## A protocol
 

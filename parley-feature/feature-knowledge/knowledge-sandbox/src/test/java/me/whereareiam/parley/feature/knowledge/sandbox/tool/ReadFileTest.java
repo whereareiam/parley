@@ -1,7 +1,10 @@
 package me.whereareiam.parley.feature.knowledge.sandbox.tool;
 
+import me.whereareiam.parley.exception.ToolArgumentException;
 import me.whereareiam.parley.feature.knowledge.sandbox.FolderSandbox;
 import me.whereareiam.parley.feature.knowledge.sandbox.TextSource;
+import me.whereareiam.parley.model.feature.Tool;
+import me.whereareiam.parley.testing.TestArguments;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -13,6 +16,7 @@ import java.util.List;
 import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
 class ReadFileTest {
 	@TempDir
@@ -28,15 +32,19 @@ class ReadFileTest {
 
 	@Test
 	void lines_AreReadNumberedAndCutAtTheMost() {
-		String read = new ReadFile(sandbox, 2).tool().getAction().run("{\"path\":\"notes/faq.md\",\"from\":2}");
+		String read = new ReadFile(sandbox, 2).tool().getAction().run(new TestArguments(Map.of("path", "notes/faq.md", "from", 2)));
 
 		assertEquals("2: two\n3: three\n(4 lines in all)", read);
 	}
 
 	@Test
 	void aFolder_IsNotRead() {
-		String read = new ReadFile(sandbox, 10).tool().getAction().run("{\"path\":\"notes\"}");
+		Tool.Action read = new ReadFile(sandbox, 10).tool().getAction();
 
-		assertEquals("'notes' is a folder; list it with list_files.", read);
+		TestArguments arguments = new TestArguments(Map.of("path", "notes"));
+
+		ToolArgumentException mistake = assertThrows(ToolArgumentException.class, () -> read.run(arguments));
+
+		assertEquals("'notes' is a folder; list it with list_files.", mistake.getMessage());
 	}
 }

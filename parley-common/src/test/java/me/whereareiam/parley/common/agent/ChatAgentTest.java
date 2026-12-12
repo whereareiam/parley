@@ -1,6 +1,5 @@
 package me.whereareiam.parley.common.agent;
 
-import dev.langchain4j.agent.tool.ToolSpecification;
 import dev.langchain4j.data.message.AiMessage;
 import dev.langchain4j.data.message.ChatMessage;
 import dev.langchain4j.data.message.SystemMessage;
@@ -12,10 +11,12 @@ import me.whereareiam.parley.AgentFeature;
 import me.whereareiam.parley.common.chain.Health;
 import me.whereareiam.parley.common.chain.ProviderChain;
 import me.whereareiam.parley.model.AgentSettings;
+import me.whereareiam.parley.model.chat.Attachment;
 import me.whereareiam.parley.model.chat.ChatScope;
 import me.whereareiam.parley.model.chat.Exchange;
 import me.whereareiam.parley.model.chat.Reply;
 import me.whereareiam.parley.model.chat.Speaker;
+import me.whereareiam.parley.model.chat.ToolUse;
 import me.whereareiam.parley.model.chat.Utterance;
 import me.whereareiam.parley.model.feature.Contribution;
 import me.whereareiam.parley.model.feature.Tool;
@@ -85,8 +86,8 @@ class ChatAgentTest {
 	@Test
 	void theFeatures_AddTheirInstructionsAndTheToolsTheModelCalls() {
 		List<String> calls = new ArrayList<>();
-		Tool lookup = new Tool(ToolSpecification.builder().name("lookup").description("Looks up").build(), arguments -> {
-			calls.add(arguments);
+		Tool lookup = Tool.named("lookup").describedAs("Looks up").text("q", "What to look up").action(arguments -> {
+			calls.add(arguments.text("q"));
 			return "found it";
 		});
 		model.calls("lookup", "{\"q\":\"roles\"}").says("Roles are picked with /topics");
@@ -95,7 +96,8 @@ class ChatAgentTest {
 				.respond(new Exchange("m1", GENERAL, ANN, "how do roles work?"));
 
 		assertEquals("Roles are picked with /topics", reply.getText());
-		assertEquals(List.of("{\"q\":\"roles\"}"), calls);
+		assertEquals(List.of("roles"), calls);
+		assertEquals(List.of(new ToolUse("lookup", "{\"q\":\"roles\"}", "found it")), reply.getTools());
 		ChatRequest second = model.requests().get(1);
 		assertInstanceOf(ToolExecutionResultMessage.class, second.messages().getLast());
 		assertTrue(((SystemMessage) second.messages().getFirst()).text().endsWith("Be brief."));
@@ -103,7 +105,7 @@ class ChatAgentTest {
 
 	@Test
 	void theLastRoundOfTools_OffersNoneSoTheModelAnswers() {
-		Tool lookup = new Tool(ToolSpecification.builder().name("lookup").build(), arguments -> "nothing");
+		Tool lookup = Tool.named("lookup").action(arguments -> "nothing");
 		model.calls("lookup", "{}").says("I could not find it");
 
 		Reply reply = agent(List.of(exchange -> new Contribution(List.of(), List.of(lookup))), 1)
@@ -112,6 +114,29 @@ class ChatAgentTest {
 		assertEquals("I could not find it", reply.getText());
 		assertEquals(ToolChoice.AUTO, model.requests().get(0).toolChoice());
 		assertEquals(ToolChoice.NONE, model.requests().get(1).toolChoice());
+	}
+
+	@Test
+	void aMistakeInTheArguments_IsAnsweredToTheModel() {
+		Tool lookup = Tool.named("lookup").text("q", "What to look up").action(arguments -> arguments.text("q"));
+		model.calls("lookup", "{\"q\":5}").says("Sorry");
+
+		Reply reply = agent(List.of(exchange -> new Contribution(List.of(), List.of(lookup))), 6)
+				.respond(new Exchange("m1", GENERAL, ANN, "?"));
+
+		assertEquals("q must be a text.", reply.getTools().getFirst().getResult());
+		assertEquals("q must be a text.", ((ToolExecutionResultMessage) model.requests().get(1).messages().getLast()).text());
+	}
+
+	@Test
+	void attachedFiles_AreReadAfterTheMessage() {
+		model.says("The log shows a missing mod");
+		Exchange exchange = new Exchange("m1", GENERAL, ANN, "it crashes", List.of(new Attachment("latest.log", "Missing mod: sodium")));
+
+		agent(List.of(), 6).respond(exchange);
+
+		assertEquals(UserMessage.from("Ann: it crashes\n\n[Attached file latest.log]\nMissing mod: sodium"),
+				model.requests().getFirst().messages().getLast());
 	}
 
 	private ChatAgent agent(List<AgentFeature> features, int toolRounds) {
