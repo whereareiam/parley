@@ -2,6 +2,7 @@ package me.whereareiam.parley.feature.knowledge.sandbox.tool;
 
 import lombok.AccessLevel;
 import lombok.NoArgsConstructor;
+import me.whereareiam.parley.exception.ToolArgumentException;
 import org.jetbrains.annotations.NotNull;
 
 import java.io.IOException;
@@ -20,7 +21,7 @@ final class SandboxPath {
 	 * @param folder  the sandbox's folder
 	 * @param written the path the model gave, relative to the folder
 	 * @return the real path inside the folder
-	 * @throws IllegalArgumentException when it leads outside the folder or does not exist
+	 * @throws ToolArgumentException when it leads outside the folder or does not exist
 	 * @throws IOException              when it cannot be read
 	 */
 	static @NotNull Path resolve(@NotNull Path folder, @NotNull String written) throws IOException {
@@ -34,8 +35,8 @@ final class SandboxPath {
 		return real;
 	}
 
-	private static IllegalArgumentException missing(String written) {
-		return new IllegalArgumentException("There is no '" + written + "' in the knowledge folder.");
+	private static ToolArgumentException missing(String written) {
+		return new ToolArgumentException("There is no '" + written + "' in the knowledge folder.");
 	}
 
 	/**

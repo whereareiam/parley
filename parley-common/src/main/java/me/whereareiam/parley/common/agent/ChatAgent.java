@@ -1,7 +1,9 @@
 package me.whereareiam.parley.common.agent;
 
+import dev.langchain4j.agent.tool.ToolExecutionRequest;
 import dev.langchain4j.data.message.AiMessage;
 import dev.langchain4j.data.message.ChatMessage;
+import dev.langchain4j.data.message.ToolExecutionResultMessage;
 import dev.langchain4j.model.chat.request.ChatRequest;
 import dev.langchain4j.model.chat.request.ToolChoice;
 import lombok.RequiredArgsConstructor;
@@ -13,10 +15,12 @@ import me.whereareiam.parley.model.AgentSettings;
 import me.whereareiam.parley.model.chat.Exchange;
 import me.whereareiam.parley.model.chat.Reply;
 import me.whereareiam.parley.model.chat.Speaker;
+import me.whereareiam.parley.model.chat.ToolUse;
 import me.whereareiam.parley.model.chat.Utterance;
 import me.whereareiam.parley.model.feature.Contribution;
 import org.jetbrains.annotations.NotNull;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 
@@ -52,16 +56,21 @@ public final class ChatAgent implements Agent {
 
 	// The last round offers no tools, so the model has to answer in words; what it says then is the answer.
 	private Reply answer(List<ChatMessage> messages, Toolbox toolbox) {
+		List<ToolUse> uses = new ArrayList<>();
 		for (int round = 0; ; round++) {
 			boolean last = toolbox.isEmpty() || round >= settings.getToolRounds();
 			ProviderChain.Answer answer = chain.answer(request(messages, toolbox, last));
 			AiMessage message = answer.getResponse().aiMessage();
 
 			if (last || !message.hasToolExecutionRequests())
-				return new Reply(Objects.requireNonNullElse(message.text(), ""), answer.getModel());
+				return new Reply(Objects.requireNonNullElse(message.text(), ""), answer.getModel(), uses);
 
 			messages.add(message);
-			message.toolExecutionRequests().forEach(call -> messages.add(toolbox.run(call)));
+			for (ToolExecutionRequest call : message.toolExecutionRequests()) {
+				ToolUse use = toolbox.run(call);
+				uses.add(use);
+				messages.add(ToolExecutionResultMessage.from(call, use.getResult()));
+			}
 		}
 	}
 

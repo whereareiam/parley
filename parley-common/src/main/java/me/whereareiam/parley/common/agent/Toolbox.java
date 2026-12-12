@@ -2,7 +2,8 @@ package me.whereareiam.parley.common.agent;
 
 import dev.langchain4j.agent.tool.ToolExecutionRequest;
 import dev.langchain4j.agent.tool.ToolSpecification;
-import dev.langchain4j.data.message.ToolExecutionResultMessage;
+import me.whereareiam.parley.exception.ToolArgumentException;
+import me.whereareiam.parley.model.chat.ToolUse;
 import me.whereareiam.parley.model.feature.Contribution;
 import me.whereareiam.parley.model.feature.Tool;
 import org.jetbrains.annotations.NotNull;
@@ -55,14 +56,23 @@ final class Toolbox {
 	 * Runs a tool the model called.
 	 *
 	 * @param request the model's call
-	 * @return the result the model reads; for a tool that does not exist, a sentence saying so
+	 * @return the call and its result; for a tool that does not exist, a sentence saying so
 	 */
-	@NotNull ToolExecutionResultMessage run(@NotNull ToolExecutionRequest request) {
+	@NotNull ToolUse run(@NotNull ToolExecutionRequest request) {
 		Tool tool = tools.get(request.name());
-		String result = tool == null
-				? "There is no tool named '" + request.name() + "'."
-				: tool.getAction().run(request.arguments() == null ? "{}" : request.arguments());
+		String arguments = request.arguments() == null ? "{}" : request.arguments();
 
-		return ToolExecutionResultMessage.from(request, result);
+		String result = tool == null ? "There is no tool named '" + request.name() + "'." : run(tool, arguments);
+
+		return new ToolUse(request.name(), arguments, result);
+	}
+
+	// A mistake in the arguments is the model's to correct, so it reads what is wrong.
+	private static String run(Tool tool, String arguments) {
+		try {
+			return tool.getAction().run(JsonArguments.read(arguments));
+		} catch (ToolArgumentException mistake) {
+			return mistake.getMessage();
+		}
 	}
 }

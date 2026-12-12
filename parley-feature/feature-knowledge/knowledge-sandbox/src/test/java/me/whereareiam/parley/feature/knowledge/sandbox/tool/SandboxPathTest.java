@@ -1,5 +1,6 @@
 package me.whereareiam.parley.feature.knowledge.sandbox.tool;
 
+import me.whereareiam.parley.exception.ToolArgumentException;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -20,8 +21,8 @@ class SandboxPathTest {
 		Path secret = Files.writeString(temporary.resolve("secret.txt"), "key");
 		Files.createSymbolicLink(folder.resolve("link.txt"), secret);
 
-		assertThrows(IllegalArgumentException.class, () -> SandboxPath.resolve(folder, "link.txt"));
-		assertThrows(IllegalArgumentException.class, () -> SandboxPath.resolve(folder, "/etc/passwd"));
+		assertThrows(ToolArgumentException.class, () -> SandboxPath.resolve(folder, "link.txt"));
+		assertThrows(ToolArgumentException.class, () -> SandboxPath.resolve(folder, "/etc/passwd"));
 	}
 
 	@Test

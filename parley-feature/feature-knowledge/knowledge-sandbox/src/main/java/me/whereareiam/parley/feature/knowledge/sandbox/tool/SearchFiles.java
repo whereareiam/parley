@@ -1,8 +1,8 @@
 package me.whereareiam.parley.feature.knowledge.sandbox.tool;
 
-import dev.langchain4j.agent.tool.ToolSpecification;
-import dev.langchain4j.model.chat.request.json.JsonObjectSchema;
+import me.whereareiam.parley.exception.ToolArgumentException;
 import me.whereareiam.parley.feature.knowledge.Sandbox;
+import me.whereareiam.parley.model.feature.Tool;
 import org.jetbrains.annotations.NotNull;
 
 import java.io.IOException;
@@ -35,26 +35,21 @@ public final class SearchFiles extends FolderTool {
 	}
 
 	@Override
-	protected @NotNull ToolSpecification specification() {
-		return ToolSpecification.builder()
-				.name("search_files")
-				.description("Finds lines of your knowledge's text files that contain the words, ignoring case; "
+	public @NotNull Tool tool() {
+		return Tool.named("search_files")
+				.describedAs("Finds lines of your knowledge's text files that contain the words, ignoring case; "
 						+ "at most " + maxResults + " lines, each as path:line: text.")
-				.parameters(JsonObjectSchema.builder()
-						.addStringProperty("query", "The words to find, as they are written in the files")
-						.addStringProperty("path", "A folder to search in, relative to the knowledge folder; empty for all")
-						.required("query")
-						.build())
-				.build();
+				.text("query", "The words to find, as they are written in the files")
+				.optionalText("path", "A folder to search in, relative to the knowledge folder; all when left out")
+				.action(arguments -> onFolder(folder -> search(folder, arguments)));
 	}
 
-	@Override
-	protected @NotNull String run(@NotNull Path folder, @NotNull Arguments arguments) throws IOException {
-		String query = arguments.text("query", "").toLowerCase(Locale.ROOT);
-		if (query.isBlank()) throw new IllegalArgumentException("query must not be empty.");
+	private String search(Path folder, Tool.Arguments arguments) throws IOException {
+		String query = arguments.text("query").toLowerCase(Locale.ROOT);
+		if (query.isBlank()) throw new ToolArgumentException("query must not be empty.");
 
 		List<String> found = new ArrayList<>();
-		try (Stream<Path> walk = Files.walk(SandboxPath.resolve(folder, arguments.text("path", "")))) {
+		try (Stream<Path> walk = Files.walk(SandboxPath.resolve(folder, arguments.optionalText("path").orElse("")))) {
 			Stream<Path> files = walk.filter(path -> Files.isRegularFile(path, LinkOption.NOFOLLOW_LINKS)).sorted();
 			for (Path file : (Iterable<Path>) files::iterator)
 				if (search(folder, file, query, found)) return String.join("\n", found) + "\n(more lines match; search more narrowly)";

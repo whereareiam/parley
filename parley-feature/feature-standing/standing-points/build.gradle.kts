@@ -7,7 +7,5 @@ description = "Parley's standing by points: each reply nudges a member's points,
 dependencies {
     api(projects.parleyFeature.featureStanding.standingApi)
 
-    implementation(libs.jackson.databind)
-
     testImplementation(projects.parleyTesting)
 }

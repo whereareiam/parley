@@ -7,7 +7,6 @@ description = "Parley's sandboxes: folders filled from knowledge sources, and th
 dependencies {
     api(projects.parleyFeature.featureKnowledge.knowledgeApi)
 
-    implementation(libs.jackson.databind)
     implementation(libs.slf4j.api)
 
     testImplementation(projects.parleyTesting)

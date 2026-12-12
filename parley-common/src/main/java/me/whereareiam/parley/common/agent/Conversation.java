@@ -6,6 +6,7 @@ import dev.langchain4j.data.message.SystemMessage;
 import dev.langchain4j.data.message.UserMessage;
 import lombok.AccessLevel;
 import lombok.NoArgsConstructor;
+import me.whereareiam.parley.model.chat.Attachment;
 import me.whereareiam.parley.model.chat.Exchange;
 import me.whereareiam.parley.model.chat.Speaker;
 import me.whereareiam.parley.model.chat.Utterance;
@@ -51,7 +52,7 @@ final class Conversation {
 					: spoken(utterance.getSpeaker(), utterance.getText()));
 		}
 
-		messages.add(spoken(exchange.getSpeaker(), exchange.getText()));
+		messages.add(spoken(exchange.getSpeaker(), withAttachments(exchange)));
 
 		return messages;
 	}
@@ -63,6 +64,15 @@ final class Conversation {
 		contributions.forEach(contribution -> paragraphs.addAll(contribution.getInstructions()));
 
 		return String.join("\n\n", paragraphs);
+	}
+
+	// The message, then each attached file under its name.
+	private static String withAttachments(Exchange exchange) {
+		StringBuilder text = new StringBuilder(exchange.getText());
+		for (Attachment attachment : exchange.getAttachments())
+			text.append("\n\n[Attached file ").append(attachment.getName()).append("]\n").append(attachment.getText());
+
+		return text.toString();
 	}
 
 	private static UserMessage spoken(Speaker speaker, String text) {
