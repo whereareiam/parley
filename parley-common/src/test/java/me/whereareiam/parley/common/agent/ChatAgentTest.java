@@ -27,8 +27,12 @@ import me.whereareiam.parley.testing.MemoryTranscript;
 import me.whereareiam.parley.testing.ScriptedModel;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.threeten.extra.MutableClock;
 
 import java.time.Clock;
+import java.time.Duration;
+import java.time.Instant;
+import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -42,13 +46,16 @@ class ChatAgentTest {
 	private static final Speaker ANN = new Speaker("1", "Ann");
 	private static final Speaker BOB = new Speaker("2", "Bob");
 	private static final Speaker YUI = new Speaker("Yui", "Yui");
+	private static final Instant NOON = Instant.parse("2026-12-13T12:00:00Z");
 
 	private ScriptedModel model;
 	private MemoryTranscript transcript;
 	private ProviderChain chain;
+	private MutableClock clock;
 
 	@BeforeEach
 	void setUp() {
+		clock = MutableClock.of(NOON, ZoneOffset.UTC);
 		model = new ScriptedModel();
 		transcript = new MemoryTranscript();
 		Health health = new Health(HealthSettings.defaults(), Clock.systemUTC());
@@ -57,9 +64,9 @@ class ChatAgentTest {
 
 	@Test
 	void aMessage_IsAnsweredWithTheScopesHistoryAndEachSpeakerNamed() {
-		transcript.record(GENERAL, Utterance.agent(YUI, "Morning!"));
-		transcript.record(GENERAL, Utterance.member(BOB, "hi all"));
-		transcript.record(GENERAL, Utterance.agent(YUI, "Hi Bob"));
+		transcript.record(GENERAL, Utterance.agent(YUI, "Morning!", NOON));
+		transcript.record(GENERAL, Utterance.member(BOB, "hi all", NOON));
+		transcript.record(GENERAL, Utterance.agent(YUI, "Hi Bob", NOON));
 		model.says("Hello Ann");
 
 		Reply reply = agent(List.of(), 6).respond(new Exchange("m1", GENERAL, ANN, "what's up?"));
@@ -81,7 +88,71 @@ class ChatAgentTest {
 
 		List<Utterance> recorded = transcript.recent(new Exchange("m2", GENERAL, ANN, "later"), 10);
 
-		assertEquals(List.of(Utterance.member(ANN, "hi"), Utterance.agent(YUI, "Hello")), recorded);
+		assertEquals(List.of(Utterance.member(ANN, "hi", NOON), Utterance.agent(YUI, "Hello", NOON)), recorded);
+	}
+
+	@Test
+	void theAnswer_IsRecordedWhenItWasWritten() {
+		model.says("Hello");
+		AgentFeature slow = exchange -> {
+			clock.add(Duration.ofSeconds(40));
+			return new Contribution(List.of(), List.of());
+		};
+
+		agent(List.of(slow), 6).respond(new Exchange("m1", GENERAL, ANN, "hi"));
+
+		List<Utterance> recorded = transcript.recent(new Exchange("m2", GENERAL, ANN, "later"), 10);
+		assertEquals(List.of(NOON, NOON.plusSeconds(40)), recorded.stream().map(Utterance::getAt).toList());
+	}
+
+	@Test
+	void aHistoryAge_LeavesOutOlderMessagesAndKeepsTheOneAnswered() {
+		transcript.record(GENERAL, Utterance.member(BOB, "who won the event?", NOON.minus(Duration.ofHours(3))));
+		transcript.record(GENERAL, Utterance.agent(YUI, "Carl did", NOON.minus(Duration.ofHours(3))));
+		transcript.record(GENERAL, Utterance.member(BOB, "morning all", NOON.minus(Duration.ofMinutes(15))));
+		transcript.record(GENERAL, Utterance.member(BOB, "back", NOON.minus(Duration.ofMinutes(2))));
+		model.says("Hi Ann");
+
+		agent(settings().historyAge(Duration.ofMinutes(15)).build()).respond(new Exchange("m1", GENERAL, ANN, "hi"));
+
+		List<ChatMessage> expected = List.of(UserMessage.from("Bob: morning all"), UserMessage.from("Bob: back"),
+				UserMessage.from("Ann: hi"));
+		assertEquals(expected, model.requests().getFirst().messages().subList(1, 4));
+	}
+
+	@Test
+	void aHistoryAge_StillSeesAtMostTheHistoryLimit() {
+		transcript.record(GENERAL, Utterance.member(BOB, "one", NOON.minus(Duration.ofMinutes(3))));
+		transcript.record(GENERAL, Utterance.member(BOB, "two", NOON.minus(Duration.ofMinutes(2))));
+		transcript.record(GENERAL, Utterance.member(BOB, "three", NOON.minus(Duration.ofMinutes(1))));
+		model.says("Hi");
+
+		agent(settings().historyLimit(2).historyAge(Duration.ofHours(1)).build()).respond(new Exchange("m1", GENERAL, ANN, "hi"));
+
+		List<ChatMessage> expected = List.of(UserMessage.from("Bob: two"), UserMessage.from("Bob: three"), UserMessage.from("Ann: hi"));
+		assertEquals(expected, model.requests().getFirst().messages().subList(1, 4));
+	}
+
+	@Test
+	void aQuietScope_IsAnsweredFromTheMessageAlone() {
+		transcript.record(GENERAL, Utterance.member(BOB, "who won the event?", NOON.minus(Duration.ofHours(3))));
+		model.says("Hello Ann");
+
+		agent(settings().historyAge(Duration.ofMinutes(15)).build()).respond(new Exchange("m1", GENERAL, ANN, "hello"));
+
+		List<ChatMessage> messages = model.requests().getFirst().messages();
+		assertEquals(2, messages.size());
+		assertEquals(UserMessage.from("Ann: hello"), messages.getLast());
+	}
+
+	@Test
+	void withoutAHistoryAge_TheHistoryIsReadWhateverItsAge() {
+		transcript.record(GENERAL, Utterance.member(BOB, "who won the event?", NOON.minus(Duration.ofDays(2))));
+		model.says("Hello Ann");
+
+		agent(List.of(), 6).respond(new Exchange("m1", GENERAL, ANN, "hello"));
+
+		assertEquals(UserMessage.from("Bob: who won the event?"), model.requests().getFirst().messages().get(1));
 	}
 
 	@Test
@@ -135,8 +206,9 @@ class ChatAgentTest {
 		Tool lookup = Tool.named("lookup").text("q", "What").action(arguments -> "found");
 		AgentSettings settings = AgentSettings.builder().name("Yui").chain("chat").instructions("").maxReply(400).build();
 
-		Reply reply = new ChatAgent(settings, chain, transcript, List.of(exchange -> new Contribution(List.of(), List.of(lookup))))
-				.respond(new Exchange("m1", GENERAL, ANN, "?"));
+		AgentFeature tools = exchange -> new Contribution(List.of(), List.of(lookup));
+
+		Reply reply = new ChatAgent(settings, chain, transcript, List.of(tools), clock).respond(new Exchange("m1", GENERAL, ANN, "?"));
 
 		assertEquals(400, model.requests().getFirst().maxOutputTokens());
 		assertEquals(new Usage(120, 15), reply.getUsage());
@@ -154,12 +226,14 @@ class ChatAgentTest {
 	}
 
 	private ChatAgent agent(List<AgentFeature> features, int toolRounds) {
-		AgentSettings settings = AgentSettings.builder()
-				.name("Yui")
-				.chain("chat")
-				.instructions("You are Yui.")
-				.toolRounds(toolRounds)
-				.build();
-		return new ChatAgent(settings, chain, transcript, features);
+		return new ChatAgent(settings().toolRounds(toolRounds).build(), chain, transcript, features, clock);
+	}
+
+	private ChatAgent agent(AgentSettings settings) {
+		return new ChatAgent(settings, chain, transcript, List.of(), clock);
+	}
+
+	private static AgentSettings.AgentSettingsBuilder settings() {
+		return AgentSettings.builder().name("Yui").chain("chat").instructions("You are Yui.");
 	}
 }

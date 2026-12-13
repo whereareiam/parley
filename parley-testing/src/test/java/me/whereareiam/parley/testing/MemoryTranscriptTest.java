@@ -6,24 +6,26 @@ import me.whereareiam.parley.model.chat.Speaker;
 import me.whereareiam.parley.model.chat.Utterance;
 import org.junit.jupiter.api.Test;
 
+import java.time.Instant;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 class MemoryTranscriptTest {
 	private static final Speaker ANN = new Speaker("1", "Ann");
+	private static final Instant NOON = Instant.parse("2026-12-13T12:00:00Z");
 
 	@Test
 	void theLatestUtterances_AreReturnedOldestFirstPerScope() {
 		MemoryTranscript transcript = new MemoryTranscript();
-		transcript.record(ChatScope.channel("a"), Utterance.member(ANN, "one"));
-		transcript.record(ChatScope.channel("a"), Utterance.member(ANN, "two"));
-		transcript.record(ChatScope.channel("a"), Utterance.member(ANN, "three"));
-		transcript.record(ChatScope.channel("b"), Utterance.member(ANN, "elsewhere"));
+		transcript.record(ChatScope.channel("a"), Utterance.member(ANN, "one", NOON));
+		transcript.record(ChatScope.channel("a"), Utterance.member(ANN, "two", NOON));
+		transcript.record(ChatScope.channel("a"), Utterance.member(ANN, "three", NOON));
+		transcript.record(ChatScope.channel("b"), Utterance.member(ANN, "elsewhere", NOON));
 
 		List<Utterance> latest = transcript.recent(asked(ChatScope.channel("a")), 2);
 
-		assertEquals(List.of(Utterance.member(ANN, "two"), Utterance.member(ANN, "three")), latest);
+		assertEquals(List.of(Utterance.member(ANN, "two", NOON), Utterance.member(ANN, "three", NOON)), latest);
 		assertEquals(List.of(), transcript.recent(asked(ChatScope.member("1")), 5));
 	}
 

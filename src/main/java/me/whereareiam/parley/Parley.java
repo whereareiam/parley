@@ -28,13 +28,14 @@ import java.util.stream.Collectors;
 @RequiredArgsConstructor(access = AccessLevel.PRIVATE)
 public final class Parley {
 	private final Map<String, ProviderChain> chains;
+	private final Clock clock;
 
 	/**
 	 * Builds the chains of a host's settings.
 	 *
 	 * @param settings  the providers, chains and health settings
 	 * @param protocols the protocols the host ships, such as the Claude API's
-	 * @param clock     the clock failures are timed by
+	 * @param clock     the clock failures and the age of an agent's history are timed by
 	 * @return the door
 	 * @throws IllegalArgumentException when a chain names an unknown provider, or a provider an unknown protocol
 	 */
@@ -43,7 +44,7 @@ public final class Parley {
 		Health health = new Health(settings.getHealth(), clock);
 
 		return new Parley(settings.getChains().stream().collect(Collectors.toUnmodifiableMap(
-				ChainSettings::getName, chain -> new ProviderChain(chain.getName(), links.of(chain), health))));
+				ChainSettings::getName, chain -> new ProviderChain(chain.getName(), links.of(chain), health))), clock);
 	}
 
 	/**
@@ -56,7 +57,7 @@ public final class Parley {
 	 * @throws IllegalArgumentException when its chain is unknown
 	 */
 	public @NotNull Agent agent(@NotNull AgentSettings settings, @NotNull Transcript transcript, @NotNull List<AgentFeature> features) {
-		return new ChatAgent(settings, providerChain(settings.getChain()), transcript, List.copyOf(features));
+		return new ChatAgent(settings, providerChain(settings.getChain()), transcript, List.copyOf(features), clock);
 	}
 
 	/**

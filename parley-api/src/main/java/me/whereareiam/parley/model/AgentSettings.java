@@ -3,6 +3,9 @@ package me.whereareiam.parley.model;
 import lombok.Builder;
 import lombok.Value;
 import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
+
+import java.time.Duration;
 
 /**
  * One agent: who it is and which chain it asks.
@@ -30,6 +33,13 @@ public class AgentSettings {
 	 */
 	@Builder.Default
 	int historyLimit = 30;
+
+	/**
+	 * How old a message of its scope's history may be for it to see it, measured when it answers; {@code null}, the
+	 * default, for any age. The history is then the messages of this span, still at most {@link #historyLimit}; the
+	 * message it answers is always read.
+	 */
+	@Nullable Duration historyAge;
 
 	/**
 	 * The most times it may call tools before it must answer; six when not given.

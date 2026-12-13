@@ -22,13 +22,16 @@ import me.whereareiam.parley.model.chat.Utterance;
 import me.whereareiam.parley.model.feature.Contribution;
 import org.jetbrains.annotations.NotNull;
 
+import java.time.Clock;
+import java.time.Duration;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 
 /**
- * The standard agent: it asks each feature what it adds, reads its scope's history, and asks its chain, running the
- * tools the model calls until the model answers or its rounds of tools are used up.
+ * The standard agent: it asks each feature what it adds, reads its scope's history no older than its history age,
+ * and asks its chain, running the tools the model calls until the model answers or its rounds of tools are used up.
  */
 @RequiredArgsConstructor
 public final class ChatAgent implements Agent {
@@ -36,6 +39,7 @@ public final class ChatAgent implements Agent {
 	private final @NotNull ProviderChain chain;
 	private final @NotNull Transcript transcript;
 	private final @NotNull List<AgentFeature> features;
+	private final @NotNull Clock clock;
 
 	@Override
 	public @NotNull String name() {
@@ -44,16 +48,28 @@ public final class ChatAgent implements Agent {
 
 	@Override
 	public @NotNull Reply respond(@NotNull Exchange exchange) {
+		Instant asked = clock.instant();
 		List<Contribution> contributions = features.stream().map(feature -> feature.contribute(exchange)).toList();
-		List<Utterance> history = transcript.recent(exchange, settings.getHistoryLimit());
-		List<ChatMessage> messages = Conversation.messages(settings.getInstructions(), contributions, history, exchange);
+		List<ChatMessage> messages = Conversation.messages(settings.getInstructions(), contributions, history(exchange, asked), exchange);
 		Toolbox toolbox = new Toolbox(contributions);
 
 		Reply reply = answer(messages, toolbox);
-		transcript.record(exchange.getScope(), Utterance.member(exchange.getSpeaker(), exchange.getText()));
-		transcript.record(exchange.getScope(), Utterance.agent(new Speaker(settings.getName(), settings.getName()), reply.getText()));
+		Speaker self = new Speaker(settings.getName(), settings.getName());
+		transcript.record(exchange.getScope(), Utterance.member(exchange.getSpeaker(), exchange.getText(), asked));
+		transcript.record(exchange.getScope(), Utterance.agent(self, reply.getText(), clock.instant()));
 
 		return reply;
+	}
+
+	// The latest messages before the one answered, without those older than the history age; that one is read anyway.
+	private List<Utterance> history(Exchange exchange, Instant asked) {
+		List<Utterance> recent = transcript.recent(exchange, settings.getHistoryLimit());
+		Duration age = settings.getHistoryAge();
+		if (age == null) return recent;
+
+		Instant oldest = asked.minus(age);
+
+		return recent.stream().filter(utterance -> !utterance.getAt().isBefore(oldest)).toList();
 	}
 
 	// The last round offers no tools, so the model has to answer in words; what it says then is the answer.
