@@ -6,8 +6,15 @@ import lombok.RequiredArgsConstructor;
 import me.whereareiam.parley.common.agent.ChatAgent;
 import me.whereareiam.parley.common.chain.Health;
 import me.whereareiam.parley.common.chain.ProviderChain;
+import me.whereareiam.parley.common.judge.ChainJudge;
+import me.whereareiam.parley.common.judge.ChatListenJudge;
+import me.whereareiam.parley.judge.Judge;
+import me.whereareiam.parley.judge.JudgeProtocol;
+import me.whereareiam.parley.judge.ListenJudge;
 import me.whereareiam.parley.model.AgentSettings;
 import me.whereareiam.parley.model.ParleySettings;
+import me.whereareiam.parley.model.judge.JudgeSettings;
+import me.whereareiam.parley.model.judge.ListenSettings;
 import me.whereareiam.parley.model.provider.ChainSettings;
 import me.whereareiam.parley.model.provider.ModelReference;
 import me.whereareiam.parley.model.provider.ProviderSettings;
@@ -17,34 +24,40 @@ import java.time.Clock;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
 /**
  * The door a host builds its agents with, and the only part of Parley's standard implementation a host names: the
- * providers and chains of its settings, built once, and the agents that ask them. A host builds it again when its
- * settings change; the chains then forget what failed.
+ * providers, chains and judges of its settings, built once, and the agents that ask them. A host builds it again when
+ * its settings change; the chains then forget what failed.
  */
 @RequiredArgsConstructor(access = AccessLevel.PRIVATE)
 public final class Parley {
 	private final Map<String, ProviderChain> chains;
+	private final Map<String, Judge> judges;
 	private final Clock clock;
 
 	/**
-	 * Builds the chains of a host's settings.
+	 * Builds the chains and judges of a host's settings.
 	 *
-	 * @param settings  the providers, chains and health settings
+	 * @param settings  the providers, chains, judges and health settings
 	 * @param protocols the protocols the host ships, such as the Claude API's
 	 * @param clock     the clock failures and the age of an agent's history are timed by
 	 * @return the door
-	 * @throws IllegalArgumentException when a chain names an unknown provider, or a provider an unknown protocol
+	 * @throws IllegalArgumentException when a chain or judge names an unknown provider or chain, or a provider an unknown
+	 *                                  protocol or one that does not offer what is asked of it
 	 */
 	public static @NotNull Parley of(@NotNull ParleySettings settings, @NotNull List<ProviderProtocol> protocols, @NotNull Clock clock) {
 		Links links = new Links(byName(settings.getProviders(), ProviderSettings::getName), byName(protocols, ProviderProtocol::name));
 		Health health = new Health(settings.getHealth(), clock);
+		Map<String, ProviderChain> chains = settings.getChains().stream().collect(Collectors.toUnmodifiableMap(
+				ChainSettings::getName, chain -> new ProviderChain(chain.getName(), links.of(chain), health)));
+		Map<String, Judge> judges = byName(settings.getJudges(), JudgeSettings::getName).entrySet().stream()
+				.collect(Collectors.toUnmodifiableMap(Map.Entry::getKey, judge -> links.judge(judge.getValue(), chains)));
 
-		return new Parley(settings.getChains().stream().collect(Collectors.toUnmodifiableMap(
-				ChainSettings::getName, chain -> new ProviderChain(chain.getName(), links.of(chain), health))), clock);
+		return new Parley(chains, judges, clock);
 	}
 
 	/**
@@ -57,7 +70,24 @@ public final class Parley {
 	 * @throws IllegalArgumentException when its chain is unknown
 	 */
 	public @NotNull Agent agent(@NotNull AgentSettings settings, @NotNull Transcript transcript, @NotNull List<AgentFeature> features) {
-		return new ChatAgent(settings, providerChain(settings.getChain()), transcript, List.copyOf(features), clock);
+		return new ChatAgent(settings, chain(chains, settings.getChain()), transcript, List.copyOf(features), clock);
+	}
+
+	/**
+	 * Builds the listen judge of an agent: it decides, with one of the judges, whether a message is meant for the
+	 * agent while the agent only listens.
+	 *
+	 * @param settings   which judge, the question and the threshold
+	 * @param transcript where the lines before the message come from, the agent's own
+	 * @return the listen judge
+	 * @throws IllegalArgumentException when its judge is unknown
+	 */
+	public @NotNull ListenJudge listenJudge(@NotNull ListenSettings settings, @NotNull Transcript transcript) {
+		Judge judge = judges.get(settings.getJudge());
+		if (judge == null)
+			throw new IllegalArgumentException("There is no judge '" + settings.getJudge() + "'; the judges are " + judges.keySet());
+
+		return new ChatListenJudge(settings, judge, transcript);
 	}
 
 	/**
@@ -68,10 +98,10 @@ public final class Parley {
 	 * @throws IllegalArgumentException when no chain has the name
 	 */
 	public @NotNull ChatModel chain(@NotNull String name) {
-		return providerChain(name);
+		return chain(chains, name);
 	}
 
-	private ProviderChain providerChain(String name) {
+	private static ProviderChain chain(Map<String, ProviderChain> chains, String name) {
 		ProviderChain chain = chains.get(name);
 		if (chain == null) throw new IllegalArgumentException("There is no chain '" + name + "'; the chains are " + chains.keySet());
 
@@ -84,7 +114,7 @@ public final class Parley {
 		}));
 	}
 
-	// The models of a chain, each built by its provider's protocol.
+	// The models of chains and judges, each built by its provider's protocol.
 	private record Links(Map<String, ProviderSettings> providers, Map<String, ProviderProtocol> protocols) {
 		List<ProviderChain.Link> of(ChainSettings chain) {
 			List<ProviderChain.Link> links = new ArrayList<>();
@@ -94,22 +124,47 @@ public final class Parley {
 			return links;
 		}
 
-		private ProviderChain.Link link(String chain, ModelReference reference) {
-			ProviderSettings provider = providers.get(reference.getProvider());
-			if (provider == null)
-				throw new IllegalArgumentException("The chain '" + chain + "' names the unknown provider '" + reference.getProvider()
-						+ "'");
+		Judge judge(JudgeSettings judge, Map<String, ProviderChain> chains) {
+			ModelReference reference = judge.getModel();
+			if (reference == null) return new ChainJudge(chain(chains, Objects.requireNonNull(judge.getChain())));
 
-			ProviderProtocol protocol = protocols.get(provider.getProtocol());
-			if (protocol == null)
-				throw new IllegalArgumentException("The provider '" + provider.getName() + "' speaks the unknown protocol '"
-						+ provider.getProtocol() + "'; the protocols are " + protocols.keySet());
+			ProviderSettings provider = provider("judge", judge.getName(), reference);
+			if (!(protocol(provider) instanceof JudgeProtocol protocol))
+				throw new IllegalArgumentException("The judge '" + judge.getName() + "' names the provider '" + provider.getName()
+						+ "', whose protocol '" + provider.getProtocol() + "' does not judge");
+
+			return protocol.judge(provider, reference.getModel());
+		}
+
+		private ProviderChain.Link link(String chain, ModelReference reference) {
+			ProviderSettings provider = provider("chain", chain, reference);
+			if (!(protocol(provider) instanceof ChatProtocol protocol))
+				throw new IllegalArgumentException("The chain '" + chain + "' names the provider '" + provider.getName()
+						+ "', whose protocol '" + provider.getProtocol() + "' has no chat models");
 
 			ChatModel model = protocol.model(provider, reference.getModel());
 			List<String> markers = new ArrayList<>(protocol.balanceMarkers());
 			markers.addAll(provider.getBalanceMarkers());
 
 			return new ProviderChain.Link(reference, model, markers);
+		}
+
+		private ProviderSettings provider(String kind, String name, ModelReference reference) {
+			ProviderSettings provider = providers.get(reference.getProvider());
+			if (provider == null)
+				throw new IllegalArgumentException("The " + kind + " '" + name + "' names the unknown provider '" + reference.getProvider()
+						+ "'");
+
+			return provider;
+		}
+
+		private ProviderProtocol protocol(ProviderSettings provider) {
+			ProviderProtocol protocol = protocols.get(provider.getProtocol());
+			if (protocol == null)
+				throw new IllegalArgumentException("The provider '" + provider.getName() + "' speaks the unknown protocol '"
+						+ provider.getProtocol() + "'; the protocols are " + protocols.keySet());
+
+			return protocol;
 		}
 	}
 }

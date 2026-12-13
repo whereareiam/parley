@@ -18,10 +18,10 @@ When changing behavior:
 
 ### Module Map
 
-- `parley-api`: `Agent`, `Transcript`, `AgentFeature`, `ProviderProtocol`; `model` (`AgentSettings`, `ParleySettings`), `model/chat` (`ChatScope`, `Speaker`, `Utterance`, `Exchange`, `Attachment`), `model/answer` (`Reply`, `ToolUse`, `Usage`), `model/feature` (`Contribution`, `Tool` with its builder, `Tool.Arguments`), `model/provider` (`ProviderSettings`, `ModelReference`, `ChainSettings`, `HealthSettings`, `Failure`); `type` (`ScopeKind`, `FailureKind`); `exception` (`ParleyException`, `ChainExhaustedException`, `RefusedRequestException`, `ToolArgumentException`).
+- `parley-api`: `Agent`, `Transcript`, `AgentFeature`, `ProviderProtocol` with `ChatProtocol`; `judge` (`Judge`, `JudgeProtocol`, `ListenJudge`); `model` (`AgentSettings`, `ParleySettings`), `model/chat` (`ChatScope`, `Speaker`, `Utterance`, `Exchange`, `Attachment`), `model/answer` (`Reply`, `ToolUse`, `Usage`), `model/feature` (`Contribution`, `Tool` with its builder, `Tool.Arguments`), `model/provider` (`ProviderSettings`, `ModelReference`, `ChainSettings`, `HealthSettings`, `Failure`), `model/judge` (`JudgeSettings`, `ListenSettings`, `Estimate`, `Judgement`); `type` (`ScopeKind`, `FailureKind`); `exception` (`ParleyException`, `ChainExhaustedException`, `RefusedRequestException`, `JudgeFailedException`, `ToolArgumentException`).
 - root `src/` (artifact `parley`): `Parley`, the door, the one module a host names; it alone depends on `parley-common`.
-- `parley-common`: the standard implementation, `chain` (`ProviderChain`, `Health`, `FailureReading`), `agent` (`ChatAgent`, `Conversation`, `Toolbox`, `JsonArguments`).
-- `parley-provider/provider-anthropic`, `provider-openai`: one protocol each, on LangChain4j's clients.
+- `parley-common`: the standard implementation, `chain` (`ProviderChain`, `Health`, `FailureReading`), `agent` (`ChatAgent`, `Conversation`, `Toolbox`, `JsonArguments`), `judge` (`ChainJudge`, `ChatListenJudge`).
+- `parley-provider/provider-anthropic`, `provider-openai`: one chat protocol each, on LangChain4j's clients; `provider-typesafe`: TypeSafe's judging protocol (`TypeSafeProtocol`, `SystemOneJudge`), its own small HTTP client, since its API is not OpenAI's.
 - `parley-feature/feature-standing`: `standing-api` (`Standing`, `StandingStore`, `Stance`), `standing-points` (`PointsStanding`, `StandingFeature`, `PointsSettings`, `Band`).
 - `parley-feature/feature-clock` (`ClockFeature`: `now`), `feature-chance` (`ChanceFeature`: `roll`, `pick`).
 - `parley-feature/feature-memory`: `memory-api` (`NoteStore`, `Note`), `memory-notes` (`NotesFeature`: `remember`).

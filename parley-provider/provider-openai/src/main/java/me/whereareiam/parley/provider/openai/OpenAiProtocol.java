@@ -2,7 +2,7 @@ package me.whereareiam.parley.provider.openai;
 
 import dev.langchain4j.model.chat.ChatModel;
 import dev.langchain4j.model.openai.OpenAiChatModel;
-import me.whereareiam.parley.ProviderProtocol;
+import me.whereareiam.parley.ChatProtocol;
 import me.whereareiam.parley.model.provider.ProviderSettings;
 import org.jetbrains.annotations.NotNull;
 
@@ -12,7 +12,7 @@ import java.util.List;
  * OpenAI's protocol, named {@code openai} in provider settings: OpenAI's own API, or a reseller's at its own
  * address.
  */
-public final class OpenAiProtocol implements ProviderProtocol {
+public final class OpenAiProtocol implements ChatProtocol {
 	@Override
 	public @NotNull String name() {
 		return "openai";

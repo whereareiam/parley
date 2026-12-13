@@ -1,0 +1,66 @@
+package me.whereareiam.parley.common.judge;
+
+import dev.langchain4j.data.message.ChatMessage;
+import dev.langchain4j.data.message.SystemMessage;
+import dev.langchain4j.data.message.UserMessage;
+import me.whereareiam.parley.common.chain.Health;
+import me.whereareiam.parley.common.chain.ProviderChain;
+import me.whereareiam.parley.exception.JudgeFailedException;
+import me.whereareiam.parley.model.answer.Usage;
+import me.whereareiam.parley.model.judge.Estimate;
+import me.whereareiam.parley.model.provider.HealthSettings;
+import me.whereareiam.parley.model.provider.ModelReference;
+import me.whereareiam.parley.testing.ScriptedModel;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
+import java.time.Clock;
+import java.util.List;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+class ChainJudgeTest {
+	private static final ModelReference MODEL = ModelReference.parse("willow/glm");
+
+	private ScriptedModel model;
+	private ChainJudge judge;
+
+	@BeforeEach
+	void setUp() {
+		model = new ScriptedModel();
+		Health health = new Health(HealthSettings.defaults(), Clock.systemUTC());
+		judge = new ChainJudge(new ProviderChain("cheap", List.of(new ProviderChain.Link(MODEL, model, List.of())), health));
+	}
+
+	@Test
+	void aYes_IsCertainAndTheChatAndQuestionAreAsked() {
+		model.says("Yes.", 90, 1);
+
+		Estimate estimate = judge.estimate("Ann: hey yui", "Is it meant for Yui?");
+
+		List<ChatMessage> messages = model.requests().getFirst().messages();
+		assertEquals(1, estimate.getProbability());
+		assertEquals(new Usage(90, 1), estimate.getUsage());
+		assertEquals(SystemMessage.from(ChainJudge.INSTRUCTIONS), messages.getFirst());
+		assertEquals(UserMessage.from("Ann: hey yui\n\nQuestion: Is it meant for Yui?"), messages.get(1));
+	}
+
+	@Test
+	void aNo_IsCertainNot() {
+		model.says(" no");
+
+		assertEquals(0, judge.estimate("Ann: hi Bob", "Is it meant for Yui?").getProbability());
+	}
+
+	@Test
+	void anAnswerThatIsNeitherYesNorNo_Fails() {
+		model.says("Maybe");
+
+		JudgeFailedException failure = assertThrows(JudgeFailedException.class, () -> judge.estimate("Ann: hi", "?"));
+
+		assertEquals(MODEL.toString(), failure.getJudge());
+		assertTrue(failure.getDetail().contains("Maybe"), failure.getDetail());
+	}
+}

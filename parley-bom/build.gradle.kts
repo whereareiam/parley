@@ -18,6 +18,7 @@ val members = listOf(
     projects.parleyTesting,
     projects.parleyProvider.providerAnthropic,
     projects.parleyProvider.providerOpenai,
+    projects.parleyProvider.providerTypesafe,
     projects.parleyFeature.featureClock,
     projects.parleyFeature.featureChance,
     projects.parleyFeature.featureStanding.standingApi,

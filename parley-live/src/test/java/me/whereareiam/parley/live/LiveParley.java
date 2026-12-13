@@ -53,6 +53,7 @@ final class LiveParley {
 				List.of(ProviderSettings.builder().name("refused").protocol("anthropic").key("sk-ant-refused").maxTokens(2048).build(),
 						ProviderSettings.builder().name("claude").protocol("anthropic").key(key()).maxTokens(2048).build()),
 				List.of(new ChainSettings("live", List.of(new ModelReference("refused", MODEL), REAL))),
+				List.of(),
 				HealthSettings.defaults());
 		Parley parley = Parley.of(settings, List.of(new AnthropicProtocol()), Clock.systemUTC());
 

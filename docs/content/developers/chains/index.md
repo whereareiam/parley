@@ -3,7 +3,7 @@ title: Chains
 description: Providers, models and what happens when one fails.
 ---
 
-A **provider** is one account at an API: a name, the protocol its API speaks (`anthropic` or `openai`), its address when not the protocol's own, and its key. A **model** is written `provider/model`, such as `claude/claude-opus-5-5` or `willow/glm-5.4`; one provider usually offers several. A **chain** is an ordered list of models, and each agent names the chain it asks, so a help agent and a chat agent can ask different models.
+A **provider** is one account at an API: a name, the protocol its API speaks (`anthropic` or `openai` for chat models, `typesafe` for [judges](../judging/index.md)), its address when not the protocol's own, and its key. A **model** is written `provider/model`, such as `claude/claude-opus-5-5` or `willow/glm-5.4`; one provider usually offers several. A **chain** is an ordered list of models, and each agent names the chain it asks, so a help agent and a chat agent can ask different models.
 
 ```java
 new ChainSettings("smart", List.of(ModelReference.parse("claude/claude-opus-5-5"), ModelReference.parse("willow/gpt-6.2-sol")));
@@ -25,7 +25,7 @@ A request goes to the first model of the chain that is not skipped. When it fail
 
 What is skipped is shared by every chain of one `Parley`: a provider whose balance ran out is skipped by all chains that name it. A model that answers clears its own and its provider's failures. Build `Parley` again when the settings change; it then forgets every failure.
 
-No provider gives a running-out balance a status of its own: the Claude API answers 402, or 400 or 429 naming the credit balance; OpenAI answers 429 with `insufficient_quota`. Each protocol names the words it knows (`ProviderProtocol.balanceMarkers`), and a provider's settings add more with `balanceMarker(...)` for an API that words it its own way:
+No provider gives a running-out balance a status of its own: the Claude API answers 402, or 400 or 429 naming the credit balance; OpenAI answers 429 with `insufficient_quota`. Each protocol names the words it knows (`ChatProtocol.balanceMarkers`), and a provider's settings add more with `balanceMarker(...)` for an API that words it its own way:
 
 ```java
 ProviderSettings.builder().name("willow").protocol("openai").url("https://api.hiwillow.tech/v1").key(key)
