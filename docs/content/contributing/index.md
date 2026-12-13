@@ -24,12 +24,13 @@ The file holds a Claude API key and nothing else; keep it outside the repository
 
 ```text
 src/                                Parley, the door: the one module a host names
-parley-api/                         contracts: Agent, Transcript, AgentFeature, ProviderProtocol, models
+parley-api/                         contracts: Agent, Transcript, AgentFeature, the protocols, judges, models
 parley-bom/                         the versions of every published module
-parley-common/                      the standard implementation: ProviderChain and Health, ChatAgent
+parley-common/                      the standard implementation: ProviderChain and Health, ChatAgent, the judges
 parley-provider/
   provider-anthropic/               the Claude API
   provider-openai/                  OpenAI's protocol
+  provider-typesafe/                TypeSafe's judging models
 parley-feature/
   feature-clock/                    ClockFeature: now
   feature-chance/                   ChanceFeature: roll, pick

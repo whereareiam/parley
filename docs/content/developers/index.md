@@ -13,10 +13,11 @@ Parley is published to the [public Maven registry](https://registry.whereareiam.
 
 | Artifact | What it holds |
 | --- | --- |
-| `parley-api` | `Agent`, `Transcript`, `AgentFeature`, `ProviderProtocol`; the models `Exchange`, `Attachment`, `Reply`, `ToolUse`, `ChatScope`, `Speaker`, `Utterance`, `Contribution`, `Tool`, the settings, and the exceptions |
+| `parley-api` | `Agent`, `Transcript`, `AgentFeature`, `ProviderProtocol` and `ChatProtocol`, `Judge`, `JudgeProtocol` and `ListenJudge`; the models `Exchange`, `Attachment`, `Reply`, `ToolUse`, `ChatScope`, `Speaker`, `Utterance`, `Contribution`, `Tool`, the settings, and the exceptions |
 | `parley` | `Parley`, the door a host builds its agents with; it brings `parley-api` and Parley's standard implementation, `parley-common`, which a host never names |
 | `parley-anthropic` | `AnthropicProtocol`: the Claude API |
 | `parley-openai` | `OpenAiProtocol`: OpenAI's API and every API that speaks its protocol, such as resellers' |
+| `parley-typesafe` | `TypeSafeProtocol`: TypeSafe's judging models, such as Jev: [Judging while listening](../judging/index.md) |
 | `parley-standing-api`, `parley-standing-points` | how an agent regards each member: [Standing](../standing/index.md) |
 | `parley-knowledge-api`, `parley-knowledge-sandbox`, `parley-knowledge-source-git`, `parley-knowledge-source-files` | prepared folders an agent reads: [Knowledge](../knowledge/index.md) |
 | `parley-memory-api`, `parley-memory-notes` | notes an agent keeps about members: [Memory](../memory/index.md) |
@@ -50,6 +51,7 @@ ParleySettings settings = new ParleySettings(
         List.of(new ChainSettings("smart", List.of(
                 ModelReference.parse("claude/claude-opus-5-5"),
                 ModelReference.parse("willow/gpt-6.2-sol")))),
+        List.of(),
         HealthSettings.defaults());
 
 Parley parley = Parley.of(settings, List.of(new AnthropicProtocol(), new OpenAiProtocol()), Clock.systemUTC());
@@ -84,6 +86,7 @@ Messages from people reach the model as `Name: text`, so it can follow several p
 ## Next
 
 - [Chains](../chains/index.md): providers, models, and what happens when one fails.
+- [Judging while listening](../judging/index.md): deciding cheaply whether a message is meant for a listening agent.
 - [Standing](../standing/index.md) and [Knowledge](../knowledge/index.md): what an agent can have besides its chain.
 - [Triggers](../triggers/index.md): when it answers, as Conditia conditions.
 - [Memory](../memory/index.md) and [Profiles](../profiles/index.md): what an agent knows about members.

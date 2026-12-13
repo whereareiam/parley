@@ -26,10 +26,10 @@ A tool throws a `ToolArgumentException` for a mistake the model can correct, whi
 
 ## A protocol
 
-A protocol builds the LangChain4j `ChatModel` of one model of a provider and names the words its errors use for a balance that ran out. It turns its client's own retries off; the chain decides what follows a failure.
+A protocol is how a provider's API is reached, named by provider settings. A `ChatProtocol` builds the LangChain4j `ChatModel` of one model of a provider and names the words its errors use for a balance that ran out. It turns its client's own retries off; the chain decides what follows a failure.
 
 ```java
-public final class GeminiProtocol implements ProviderProtocol {
+public final class GeminiProtocol implements ChatProtocol {
     public String name() { return "gemini"; }
 
     public ChatModel model(ProviderSettings provider, String model) {
@@ -39,6 +39,8 @@ public final class GeminiProtocol implements ProviderProtocol {
     public List<String> balanceMarkers() { return List.of("quota exceeded"); }
 }
 ```
+
+A `JudgeProtocol` builds the `Judge` of one model of a provider instead, for an API whose models answer questions about a chat, such as TypeSafe's: [Judging while listening](../judging/index.md). A judge retries nothing and throws a `JudgeFailedException` when it cannot answer, never with the key in its message.
 
 ## Tests
 

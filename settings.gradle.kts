@@ -33,6 +33,7 @@ include(":parley-common")
 
 include(":parley-provider:provider-anthropic")
 include(":parley-provider:provider-openai")
+include(":parley-provider:provider-typesafe")
 
 include(":parley-feature:feature-standing:standing-api")
 include(":parley-feature:feature-standing:standing-points")

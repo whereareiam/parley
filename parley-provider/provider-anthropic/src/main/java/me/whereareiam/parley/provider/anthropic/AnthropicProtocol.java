@@ -2,7 +2,7 @@ package me.whereareiam.parley.provider.anthropic;
 
 import dev.langchain4j.model.anthropic.AnthropicChatModel;
 import dev.langchain4j.model.chat.ChatModel;
-import me.whereareiam.parley.ProviderProtocol;
+import me.whereareiam.parley.ChatProtocol;
 import me.whereareiam.parley.model.provider.ProviderSettings;
 import org.jetbrains.annotations.NotNull;
 
@@ -12,7 +12,7 @@ import java.util.List;
  * The Claude API's protocol, named {@code anthropic} in provider settings. Instructions are cached, since they repeat with every
  * message, and the model's thinking is sent back with tool results, as the API requires.
  */
-public final class AnthropicProtocol implements ProviderProtocol {
+public final class AnthropicProtocol implements ChatProtocol {
 	@Override
 	public @NotNull String name() {
 		return "anthropic";
