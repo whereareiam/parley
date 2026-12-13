@@ -9,6 +9,7 @@ import me.whereareiam.parley.testing.MemoryTranscript;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
+import java.time.Instant;
 import java.util.List;
 import java.util.Locale;
 
@@ -21,8 +22,9 @@ class HistoryTest {
 	@Test
 	void anAgent_FollowsWhoSaidWhatInASharedChannel() {
 		MemoryTranscript transcript = new MemoryTranscript();
-		transcript.record(GENERAL, Utterance.member(new Speaker("2", "Bob"), "I just finished building my castle in the snow biome!"));
-		transcript.record(GENERAL, Utterance.member(new Speaker("1", "Ann"), "Nice, mine is still a dirt hut lol"));
+		Instant now = Instant.now();
+		transcript.record(GENERAL, Utterance.member(new Speaker("2", "Bob"), "I just finished building my castle in the snow biome!", now));
+		transcript.record(GENERAL, Utterance.member(new Speaker("1", "Ann"), "Nice, mine is still a dirt hut lol", now));
 		Agent agent = LiveParley.agent("You are Yui, a friendly Discord bot. Answer in one or two sentences.", transcript, List.of());
 
 		String reply = agent.respond(new Exchange("3", GENERAL, new Speaker("3", "Carl"), "Yui, what did Bob build, and where?")).getText();

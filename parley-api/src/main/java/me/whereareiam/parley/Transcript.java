@@ -14,7 +14,8 @@ import java.util.List;
  */
 public interface Transcript {
 	/**
-	 * The latest utterances of a message's scope before it, oldest first.
+	 * The latest utterances of a message's scope before it, oldest first, each with when it was written. The agent
+	 * leaves out those older than its {@code historyAge} itself.
 	 *
 	 * @param exchange the message being answered
 	 * @param limit    the most utterances to return

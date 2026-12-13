@@ -3,6 +3,8 @@ package me.whereareiam.parley.model.chat;
 import lombok.Value;
 import org.jetbrains.annotations.NotNull;
 
+import java.time.Instant;
+
 /**
  * One message of a history.
  */
@@ -24,14 +26,20 @@ public class Utterance {
 	boolean fromAgent;
 
 	/**
+	 * When it was written, which an agent's {@code historyAge} is measured against.
+	 */
+	@NotNull Instant at;
+
+	/**
 	 * A message a member wrote.
 	 *
 	 * @param speaker the member
 	 * @param text    the message
+	 * @param at      when they wrote it
 	 * @return the utterance
 	 */
-	public static @NotNull Utterance member(@NotNull Speaker speaker, @NotNull String text) {
-		return new Utterance(speaker, text, false);
+	public static @NotNull Utterance member(@NotNull Speaker speaker, @NotNull String text, @NotNull Instant at) {
+		return new Utterance(speaker, text, false, at);
 	}
 
 	/**
@@ -39,9 +47,10 @@ public class Utterance {
 	 *
 	 * @param agent the agent as a speaker
 	 * @param text  the message
+	 * @param at    when it wrote it
 	 * @return the utterance
 	 */
-	public static @NotNull Utterance agent(@NotNull Speaker agent, @NotNull String text) {
-		return new Utterance(agent, text, true);
+	public static @NotNull Utterance agent(@NotNull Speaker agent, @NotNull String text, @NotNull Instant at) {
+		return new Utterance(agent, text, true, at);
 	}
 }

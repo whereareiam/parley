@@ -40,6 +40,7 @@ ProviderSettings.builder().name("willow").protocol("openai").url("https://api.hi
 | `ProviderSettings.timeout` | 2 minutes | how long one answer may take |
 | `ProviderSettings.maxTokens` | 4096 | the most tokens one answer may have |
 | `AgentSettings.historyLimit` | 30 | the most messages of the scope's history the agent sees |
+| `AgentSettings.historyAge` | any age | how old a message of the scope's history may be for the agent to see it: [History](../index.md#history) |
 | `AgentSettings.toolRounds` | 6 | the most times the agent may call tools before it must answer |
 | `AgentSettings.maxReply` | the provider's | the most tokens one of the agent's answers may have, whatever the provider allows |
 

@@ -68,7 +68,16 @@ Keys never go into a settings file: read them from the environment or the host's
 
 ## History
 
-The agent reads its scope's history from the host's `Transcript`: `recent(exchange, limit)` returns the latest messages of the exchange's scope before its message (`Exchange.id`, the host's id of it), oldest first. A chat that keeps its own history, such as a Discord channel, reads it from there and leaves `record` alone. A scope with no such place, such as one member across channels, keeps it itself in `record`, which the agent calls with the member's message and then its answer.
+The agent reads its scope's history from the host's `Transcript`: `recent(exchange, limit)` returns the latest messages of the exchange's scope before its message (`Exchange.id`, the host's id of it), oldest first, each an `Utterance` with when it was written (`Utterance.at`). A chat that keeps its own history, such as a Discord channel, reads it from there and leaves `record` alone. A scope with no such place, such as one member across channels, keeps it itself in `record`, which the agent calls with the member's message and then its answer, each with the time the agent's clock gave it.
+
+How much history the agent sees is set by two settings of `AgentSettings`: `historyLimit`, the most messages, and `historyAge`, how old a message may be. With a `historyAge` of 15 minutes the agent reads the messages of the last 15 minutes before it answers, still at most `historyLimit` of them, so a greeting in a quiet channel is not answered with a topic from hours earlier. The agent leaves the older messages out itself, so a `Transcript` only returns its latest ones. The message being answered is always read. Without a `historyAge` the agent reads the latest `historyLimit` messages, however old.
+
+```java
+AgentSettings.builder().name("Yui").chain("smart").instructions("You are Yui.")
+        .historyLimit(30)
+        .historyAge(Duration.ofMinutes(15))
+        .build();
+```
 
 Messages from people reach the model as `Name: text`, so it can follow several people in one channel. Text files a member attached, such as a crash log, go with their message as `Exchange` attachments, each under its name.
 
