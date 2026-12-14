@@ -6,6 +6,7 @@ import dev.langchain4j.exception.HttpException;
 import dev.langchain4j.model.chat.ChatModel;
 import dev.langchain4j.model.chat.request.ChatRequest;
 import dev.langchain4j.model.chat.response.ChatResponse;
+import dev.langchain4j.model.output.FinishReason;
 import dev.langchain4j.model.output.TokenUsage;
 import org.jetbrains.annotations.NotNull;
 
@@ -45,6 +46,44 @@ public final class ScriptedModel implements ChatModel {
 	 */
 	public @NotNull ScriptedModel says(@NotNull String text, int input, int output) {
 		script.add(() -> ChatResponse.builder().aiMessage(AiMessage.from(text)).tokenUsage(new TokenUsage(input, output)).build());
+
+		return this;
+	}
+
+	/**
+	 * Next thinks and writes nothing else, then finishes.
+	 *
+	 * @param thinking what it thinks
+	 * @return this model
+	 */
+	public @NotNull ScriptedModel thinks(@NotNull String thinking) {
+		script.add(() -> ChatResponse.builder().aiMessage(AiMessage.builder().thinking(thinking).build()).finishReason(FinishReason.STOP)
+				.build());
+
+		return this;
+	}
+
+	/**
+	 * Next is cut off at the most tokens the request allowed, having written the words.
+	 *
+	 * @param text the words it wrote before; empty for none
+	 * @return this model
+	 */
+	public @NotNull ScriptedModel cutOff(@NotNull String text) {
+		script.add(() -> ChatResponse.builder().aiMessage(AiMessage.builder().text(text).build()).finishReason(FinishReason.LENGTH)
+				.build());
+
+		return this;
+	}
+
+	/**
+	 * Next refuses to answer, as a content filter stops it.
+	 *
+	 * @return this model
+	 */
+	public @NotNull ScriptedModel refuses() {
+		script.add(() -> ChatResponse.builder().aiMessage(AiMessage.builder().text("").build()).finishReason(FinishReason.CONTENT_FILTER)
+				.build());
 
 		return this;
 	}

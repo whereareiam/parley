@@ -39,6 +39,7 @@ ProviderSettings.builder().name("willow").protocol("openai").url("https://api.hi
 | --- | --- | --- |
 | `ProviderSettings.timeout` | 2 minutes | how long one answer may take |
 | `ProviderSettings.maxTokens` | 4096 | the most tokens one answer may have |
+| `ProviderSettings.thinking` | 0 | how many tokens a model may think before it answers, on top of the answer's most; 0 for no thinking |
 | `AgentSettings.historyLimit` | 30 | the most messages of the scope's history the agent sees |
 | `AgentSettings.historyAge` | any age | how old a message of the scope's history may be for the agent to see it: [History](../index.md#history) |
 | `AgentSettings.toolRounds` | 6 | the most times the agent may call tools before it must answer |
@@ -47,5 +48,7 @@ ProviderSettings.builder().name("willow").protocol("openai").url("https://api.hi
 The Claude API's instructions are cached, since they repeat with every message. Each model's own retries are off: the chain decides what follows a failure.
 
 `Reply.getUsage()` gives the tokens an answer took over all its requests, tool rounds included, so a host can budget them.
+
+`Reply.getFinish()` says how the model's last message ended: its `Ending` (`ANSWERED`, `CUT_OFF` at the most tokens, `REFUSED`, or `OTHER`) and the kinds of content it held (`TEXT`, `THINKING`, `TOOL_CALLS`), so a host can tell an empty answer's cause. A model that ends with nothing but its thinking is asked once to write its answer. The Claude API counts thinking against a request's most tokens, so the Anthropic protocol thinks only as far as `thinking` allows, adds it on top of the answer's most, and turns thinking off without it; it reads the API's own `stop_reason`, which tells a refusal apart.
 
 A chain is itself a LangChain4j `ChatModel` (`parley.chain("smart")`), so LangChain4j's own services can ask it too.

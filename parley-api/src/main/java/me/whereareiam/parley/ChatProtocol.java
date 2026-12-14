@@ -1,14 +1,17 @@
 package me.whereareiam.parley;
 
 import dev.langchain4j.model.chat.ChatModel;
+import dev.langchain4j.model.chat.response.ChatResponse;
 import me.whereareiam.parley.model.provider.ProviderSettings;
+import me.whereareiam.parley.type.Ending;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.List;
 
 /**
  * The protocol of an API with chat models, such as the Claude API's or OpenAI's, which resellers speak too: it builds
- * the chat model of one model of a provider and says how such an API writes that a balance ran out.
+ * the chat model of one model of a provider, says how such an API writes that a balance ran out, why a model stopped,
+ * and how many tokens a model of a provider writes beside its answer.
  */
 public interface ChatProtocol extends ProviderProtocol {
 	/**
@@ -27,4 +30,33 @@ public interface ChatProtocol extends ProviderProtocol {
 	 * @return the words
 	 */
 	@NotNull List<String> balanceMarkers();
+
+	/**
+	 * Why a model stopped writing, read from its response: by LangChain4j's finish reason, unless the protocol reads
+	 * its API's own reason, which may say more, such as a refusal.
+	 *
+	 * @param response the model's response
+	 * @return why it stopped
+	 */
+	default @NotNull Ending ending(@NotNull ChatResponse response) {
+		if (response.finishReason() == null) return Ending.ANSWERED;
+
+		return switch (response.finishReason()) {
+			case STOP, TOOL_EXECUTION -> Ending.ANSWERED;
+			case LENGTH -> Ending.CUT_OFF;
+			case CONTENT_FILTER -> Ending.REFUSED;
+			default -> Ending.OTHER;
+		};
+	}
+
+	/**
+	 * How many tokens a model of the provider writes beside its answer, such as its thinking, which the most tokens of a
+	 * request must leave room for, as the answer's own most stays its own.
+	 *
+	 * @param provider the provider's settings
+	 * @return the tokens; none by default
+	 */
+	default int reserved(@NotNull ProviderSettings provider) {
+		return 0;
+	}
 }

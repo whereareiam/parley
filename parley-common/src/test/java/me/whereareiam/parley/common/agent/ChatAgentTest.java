@@ -11,6 +11,7 @@ import me.whereareiam.parley.AgentFeature;
 import me.whereareiam.parley.common.chain.Health;
 import me.whereareiam.parley.common.chain.ProviderChain;
 import me.whereareiam.parley.model.AgentSettings;
+import me.whereareiam.parley.model.answer.Finish;
 import me.whereareiam.parley.model.answer.Reply;
 import me.whereareiam.parley.model.answer.ToolUse;
 import me.whereareiam.parley.model.answer.Usage;
@@ -25,6 +26,9 @@ import me.whereareiam.parley.model.provider.HealthSettings;
 import me.whereareiam.parley.model.provider.ModelReference;
 import me.whereareiam.parley.testing.MemoryTranscript;
 import me.whereareiam.parley.testing.ScriptedModel;
+import me.whereareiam.parley.testing.ScriptedProtocol;
+import me.whereareiam.parley.type.ContentKind;
+import me.whereareiam.parley.type.Ending;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.threeten.extra.MutableClock;
@@ -35,12 +39,14 @@ import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class ChatAgentTest {
+	private static final ScriptedProtocol PROTOCOL = new ScriptedProtocol();
 	private static final ModelReference MODEL = ModelReference.parse("claude/claude-opus-5-5");
 	private static final ChatScope GENERAL = ChatScope.channel("general");
 	private static final Speaker ANN = new Speaker("1", "Ann");
@@ -59,7 +65,58 @@ class ChatAgentTest {
 		model = new ScriptedModel();
 		transcript = new MemoryTranscript();
 		Health health = new Health(HealthSettings.defaults(), Clock.systemUTC());
-		chain = new ProviderChain("chat", List.of(new ProviderChain.Link(MODEL, model, List.of())), health);
+		chain = new ProviderChain("chat", List.of(new ProviderChain.Link(MODEL, model, List.of(), PROTOCOL::ending, 0)), health);
+	}
+
+	@Test
+	void aFinishedAnswer_EndsAnsweredWithItsText() {
+		model.says("Hello Ann");
+
+		Reply reply = agent(List.of(), 6).respond(new Exchange("m1", GENERAL, ANN, "hi"));
+
+		assertEquals(new Finish(Ending.ANSWERED, Set.of(ContentKind.TEXT)), reply.getFinish());
+	}
+
+	@Test
+	void anAnswerCutOff_SaysSo_WithWhatItWrote() {
+		model.cutOff("The first half of");
+
+		Reply reply = agent(List.of(), 6).respond(new Exchange("m1", GENERAL, ANN, "hi"));
+
+		assertEquals("The first half of", reply.getText());
+		assertEquals(new Finish(Ending.CUT_OFF, Set.of(ContentKind.TEXT)), reply.getFinish());
+	}
+
+	@Test
+	void aRefusal_SaysSo_WithoutText() {
+		model.refuses();
+
+		Reply reply = agent(List.of(), 6).respond(new Exchange("m1", GENERAL, ANN, "hi"));
+
+		assertEquals("", reply.getText());
+		assertEquals(new Finish(Ending.REFUSED, Set.of()), reply.getFinish());
+	}
+
+	@Test
+	void anAnswerOfOnlyThinking_IsAskedOnceToWriteItsAnswer() {
+		model.thinks("She greets me; I should greet back.").says("Hi Ann!");
+
+		Reply reply = agent(List.of(), 6).respond(new Exchange("m1", GENERAL, ANN, "hi"));
+
+		assertEquals("Hi Ann!", reply.getText());
+		assertEquals(2, model.requests().size());
+		assertEquals(UserMessage.from(ChatAgent.FINISH), model.requests().getLast().messages().getLast());
+	}
+
+	@Test
+	void anAnswerOfOnlyThinkingTwice_EndsWithoutText_AndSaysWhy() {
+		model.thinks("Hm.").thinks("Hm again.");
+
+		Reply reply = agent(List.of(), 6).respond(new Exchange("m1", GENERAL, ANN, "hi"));
+
+		assertEquals("", reply.getText());
+		assertEquals(new Finish(Ending.ANSWERED, Set.of(ContentKind.THINKING)), reply.getFinish());
+		assertEquals(2, model.requests().size());
 	}
 
 	@Test

@@ -146,7 +146,7 @@ public final class Parley {
 			List<String> markers = new ArrayList<>(protocol.balanceMarkers());
 			markers.addAll(provider.getBalanceMarkers());
 
-			return new ProviderChain.Link(reference, model, markers);
+			return new ProviderChain.Link(reference, model, markers, protocol::ending, protocol.reserved(provider));
 		}
 
 		private ProviderSettings provider(String kind, String name, ModelReference reference) {

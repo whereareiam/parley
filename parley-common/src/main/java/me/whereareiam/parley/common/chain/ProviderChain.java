@@ -3,6 +3,7 @@ package me.whereareiam.parley.common.chain;
 import dev.langchain4j.exception.LangChain4jException;
 import dev.langchain4j.model.chat.ChatModel;
 import dev.langchain4j.model.chat.request.ChatRequest;
+import dev.langchain4j.model.chat.request.ChatRequestParameters;
 import dev.langchain4j.model.chat.response.ChatResponse;
 import lombok.Value;
 import lombok.extern.slf4j.Slf4j;
@@ -10,6 +11,7 @@ import me.whereareiam.parley.exception.ChainExhaustedException;
 import me.whereareiam.parley.exception.RefusedRequestException;
 import me.whereareiam.parley.model.provider.Failure;
 import me.whereareiam.parley.model.provider.ModelReference;
+import me.whereareiam.parley.type.Ending;
 import me.whereareiam.parley.type.FailureKind;
 import org.jetbrains.annotations.NotNull;
 
@@ -17,6 +19,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Function;
 
 /**
  * A chain of models, itself a LangChain4j chat model: a request goes to the first model that is not skipped, and on
@@ -61,9 +64,9 @@ public final class ProviderChain implements ChatModel {
 			}
 
 			try {
-				ChatResponse response = link.getModel().chat(request);
+				ChatResponse response = link.getModel().chat(withRoom(request, link.getReserved()));
 				health.recover(link.getReference());
-				return new Answer(response, link.getReference());
+				return new Answer(response, link.getReference(), link.getEnding().apply(response));
 			} catch (LangChain4jException exception) {
 				Failure failure = FailureReading.read(exception, link.getBalanceMarkers());
 				if (failure.getKind() == FailureKind.BAD_REQUEST) throw new RefusedRequestException(link.getReference(), failure);
@@ -76,6 +79,16 @@ public final class ProviderChain implements ChatModel {
 		}
 
 		throw new ChainExhaustedException(name, failures, skipped);
+	}
+
+	// A request whose most tokens leave the model room for what it writes beside its answer.
+	private static ChatRequest withRoom(ChatRequest request, int reserved) {
+		Integer most = request.maxOutputTokens();
+		if (reserved <= 0 || most == null) return request;
+
+		return request.toBuilder()
+				.parameters(request.parameters().overrideWith(ChatRequestParameters.builder().maxOutputTokens(most + reserved).build()))
+				.build();
 	}
 
 	/**
@@ -99,25 +112,41 @@ public final class ProviderChain implements ChatModel {
 		@NotNull List<String> balanceMarkers;
 
 		/**
+		 * Why the model stopped, read from its response by its protocol.
+		 */
+		@NotNull Function<ChatResponse, Ending> ending;
+
+		/**
+		 * The tokens the model writes beside its answer, which a request's most leaves room for.
+		 */
+		int reserved;
+
+		/**
 		 * Creates a link.
 		 *
 		 * @param reference      the model, as settings write it
 		 * @param model          its chat model
 		 * @param balanceMarkers words in an error's body, in lower case, that mean its provider's balance ran out
+		 * @param ending         why the model stopped, read from its response by its protocol
+		 * @param reserved       the tokens the model writes beside its answer
 		 */
-		public Link(@NotNull ModelReference reference, @NotNull ChatModel model, @NotNull List<String> balanceMarkers) {
+		public Link(@NotNull ModelReference reference, @NotNull ChatModel model, @NotNull List<String> balanceMarkers,
+				@NotNull Function<ChatResponse, Ending> ending, int reserved) {
 			this.reference = reference;
 			this.model = model;
 			this.balanceMarkers = List.copyOf(balanceMarkers);
+			this.ending = ending;
+			this.reserved = reserved;
 		}
 	}
 
 	/**
-	 * A chain's answer: the model's response, and the model that wrote it.
+	 * A chain's answer: the model's response, the model that wrote it, and why it stopped.
 	 */
 	@Value
 	public static class Answer {
 		@NotNull ChatResponse response;
 		@NotNull ModelReference model;
+		@NotNull Ending ending;
 	}
 }

@@ -11,6 +11,7 @@ import me.whereareiam.parley.model.judge.Estimate;
 import me.whereareiam.parley.model.provider.HealthSettings;
 import me.whereareiam.parley.model.provider.ModelReference;
 import me.whereareiam.parley.testing.ScriptedModel;
+import me.whereareiam.parley.testing.ScriptedProtocol;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -22,6 +23,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class ChainJudgeTest {
+	private static final ScriptedProtocol PROTOCOL = new ScriptedProtocol();
 	private static final ModelReference MODEL = ModelReference.parse("willow/glm");
 
 	private ScriptedModel model;
@@ -31,7 +33,8 @@ class ChainJudgeTest {
 	void setUp() {
 		model = new ScriptedModel();
 		Health health = new Health(HealthSettings.defaults(), Clock.systemUTC());
-		judge = new ChainJudge(new ProviderChain("cheap", List.of(new ProviderChain.Link(MODEL, model, List.of())), health));
+		ProviderChain.Link link = new ProviderChain.Link(MODEL, model, List.of(), PROTOCOL::ending, 0);
+		judge = new ChainJudge(new ProviderChain("cheap", List.of(link), health));
 	}
 
 	@Test

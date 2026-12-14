@@ -11,5 +11,6 @@ toolkitPublish {
 dependencies {
     api(projects.parleyApi)
 
+    implementation(libs.jackson.databind)
     implementation(libs.langchain4j.anthropic)
 }

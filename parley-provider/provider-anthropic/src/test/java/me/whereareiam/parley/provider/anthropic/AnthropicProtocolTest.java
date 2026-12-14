@@ -1,7 +1,13 @@
 package me.whereareiam.parley.provider.anthropic;
 
+import dev.langchain4j.data.message.AiMessage;
+import dev.langchain4j.http.client.SuccessfulHttpResponse;
 import dev.langchain4j.model.anthropic.AnthropicChatModel;
+import dev.langchain4j.model.anthropic.AnthropicChatResponseMetadata;
+import dev.langchain4j.model.chat.response.ChatResponse;
+import dev.langchain4j.model.output.FinishReason;
 import me.whereareiam.parley.model.provider.ProviderSettings;
+import me.whereareiam.parley.type.Ending;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -9,6 +15,16 @@ import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class AnthropicProtocolTest {
+	private static ChatResponse answered(String stopReason, FinishReason finish) {
+		SuccessfulHttpResponse raw = SuccessfulHttpResponse.builder().statusCode(200)
+				.body("{\"type\":\"message\",\"stop_reason\":\"" + stopReason + "\"}").build();
+
+		return ChatResponse.builder()
+				.aiMessage(AiMessage.from("x"))
+				.metadata(AnthropicChatResponseMetadata.builder().rawHttpResponse(raw).finishReason(finish).build())
+				.build();
+	}
+
 	private final AnthropicProtocol provider = new AnthropicProtocol();
 
 	@Test
@@ -21,6 +37,31 @@ class AnthropicProtocolTest {
 				.build();
 
 		assertInstanceOf(AnthropicChatModel.class, provider.model(settings, "some-model"));
+	}
+
+	@Test
+	void theApisStopReason_SaysWhyTheModelStopped() {
+		assertEquals(Ending.REFUSED, provider.ending(answered("refusal", FinishReason.OTHER)));
+		assertEquals(Ending.CUT_OFF, provider.ending(answered("max_tokens", FinishReason.LENGTH)));
+		assertEquals(Ending.ANSWERED, provider.ending(answered("end_turn", FinishReason.STOP)));
+		assertEquals(Ending.OTHER, provider.ending(answered("pause_turn", FinishReason.OTHER)));
+	}
+
+	@Test
+	void withoutTheApisResponse_TheFinishReasonSaysIt() {
+		ChatResponse response = ChatResponse.builder().aiMessage(AiMessage.from("hi")).finishReason(FinishReason.LENGTH).build();
+
+		assertEquals(Ending.CUT_OFF, provider.ending(response));
+	}
+
+	@Test
+	void theThinkingAllowed_IsReservedOnTopOfTheAnswer() {
+		ProviderSettings thinking = ProviderSettings.builder().name("main").protocol(provider.name()).key("k").thinking(1024).build();
+		ProviderSettings none = ProviderSettings.builder().name("main").protocol(provider.name()).key("k").build();
+
+		assertEquals(1024, provider.reserved(thinking));
+		assertEquals(0, provider.reserved(none));
+		assertInstanceOf(AnthropicChatModel.class, provider.model(thinking, "some-model"));
 	}
 
 	@Test

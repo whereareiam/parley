@@ -7,6 +7,8 @@ import me.whereareiam.parley.exception.RefusedRequestException;
 import me.whereareiam.parley.model.provider.HealthSettings;
 import me.whereareiam.parley.model.provider.ModelReference;
 import me.whereareiam.parley.testing.ScriptedModel;
+import me.whereareiam.parley.testing.ScriptedProtocol;
+import me.whereareiam.parley.type.Ending;
 import me.whereareiam.parley.type.FailureKind;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -21,6 +23,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 class ProviderChainTest {
+	private static final ScriptedProtocol PROTOCOL = new ScriptedProtocol();
 	private static final ModelReference OPUS = ModelReference.parse("claude/claude-opus-5-5");
 	private static final ModelReference HAIKU = ModelReference.parse("claude/claude-haiku-5-5");
 	private static final ModelReference GLM = ModelReference.parse("willow/glm-5.4");
@@ -40,9 +43,9 @@ class ProviderChainTest {
 		glm = new ScriptedModel();
 		Health health = new Health(HealthSettings.defaults(), clock);
 		chain = new ProviderChain("smart", List.of(
-				new ProviderChain.Link(OPUS, opus, List.of("credit balance")),
-				new ProviderChain.Link(HAIKU, haiku, List.of("credit balance")),
-				new ProviderChain.Link(GLM, glm, List.of("insufficient_quota"))
+				new ProviderChain.Link(OPUS, opus, List.of("credit balance"), PROTOCOL::ending, 0),
+				new ProviderChain.Link(HAIKU, haiku, List.of("credit balance"), PROTOCOL::ending, 0),
+				new ProviderChain.Link(GLM, glm, List.of("insufficient_quota"), PROTOCOL::ending, 0)
 		), health);
 	}
 
@@ -54,6 +57,20 @@ class ProviderChainTest {
 
 		assertEquals("hello", answer.getResponse().aiMessage().text());
 		assertEquals(OPUS, answer.getModel());
+	}
+
+	@Test
+	void aModelThatThinks_GetsRoomForItsThinkingOnTopOfTheAnswersMost() {
+		ScriptedModel thinker = new ScriptedModel().says("hi");
+		ProviderChain.Link link = new ProviderChain.Link(OPUS, thinker, List.of(), PROTOCOL::ending, 1024);
+		ProviderChain thinking = new ProviderChain("smart", List.of(link),
+				new Health(HealthSettings.defaults(), clock));
+		ChatRequest limited = REQUEST.toBuilder().maxOutputTokens(400).build();
+
+		ProviderChain.Answer answer = thinking.answer(limited);
+
+		assertEquals(1424, thinker.requests().getFirst().maxOutputTokens());
+		assertEquals(Ending.ANSWERED, answer.getEnding());
 	}
 
 	@Test
