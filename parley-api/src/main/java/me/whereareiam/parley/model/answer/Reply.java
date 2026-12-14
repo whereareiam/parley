@@ -32,17 +32,25 @@ public class Reply {
 	@NotNull Usage usage;
 
 	/**
+	 * How the model's last message ended: why it stopped and what it held.
+	 */
+	@NotNull Finish finish;
+
+	/**
 	 * Creates an answer.
 	 *
-	 * @param text  the answer
-	 * @param model the model that wrote it
-	 * @param tools the tools the model called while answering, in order
-	 * @param usage the tokens the answer took
+	 * @param text   the answer
+	 * @param model  the model that wrote it
+	 * @param tools  the tools the model called while answering, in order
+	 * @param usage  the tokens the answer took
+	 * @param finish how the model's last message ended
 	 */
-	public Reply(@NotNull String text, @NotNull ModelReference model, @NotNull List<ToolUse> tools, @NotNull Usage usage) {
+	public Reply(@NotNull String text, @NotNull ModelReference model, @NotNull List<ToolUse> tools, @NotNull Usage usage,
+			@NotNull Finish finish) {
 		this.text = text;
 		this.model = model;
 		this.tools = List.copyOf(tools);
 		this.usage = usage;
+		this.finish = finish;
 	}
 }
