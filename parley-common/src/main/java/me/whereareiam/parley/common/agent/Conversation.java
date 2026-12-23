@@ -26,7 +26,15 @@ final class Conversation {
 	 * Told to every model, since a chat's history mixes several people.
 	 */
 	static final String SPEAKERS = "Messages from people start with the name of who wrote them, as in \"Ann: hello\". "
-			+ "Several people may talk in this chat. Answer the last message, without a name in front of your answer.";
+			+ "Several people may talk in this chat. Write your answer without a name in front of it.";
+
+	/**
+	 * Told of the message being answered, by the name of who wrote it: a model reads people's messages in a row as one turn,
+	 * and would otherwise answer the earlier ones along with it.
+	 */
+	static final String LAST = "The message you answer is the last one, by %s. The messages before it are the chat so far, there "
+			+ "only so that you understand it: they are not said to you now, so do not answer, greet or comment on them or their "
+			+ "writers, unless the last message asks you to.";
 
 	/**
 	 * Builds the messages.
@@ -40,7 +48,7 @@ final class Conversation {
 	static @NotNull List<ChatMessage> messages(@NotNull String instructions, @NotNull List<Contribution> contributions,
 			@NotNull List<Utterance> history, @NotNull Exchange exchange) {
 		List<ChatMessage> messages = new ArrayList<>();
-		messages.add(SystemMessage.from(instructions(instructions, contributions)));
+		messages.add(SystemMessage.from(instructions(instructions, contributions, exchange.getSpeaker())));
 
 		// A model's turn opens with a person's message, so the history's oldest replies of the agent are left out.
 		boolean opened = false;
@@ -57,10 +65,11 @@ final class Conversation {
 		return messages;
 	}
 
-	private static String instructions(String instructions, List<Contribution> contributions) {
+	private static String instructions(String instructions, List<Contribution> contributions, Speaker answered) {
 		List<String> paragraphs = new ArrayList<>();
 		paragraphs.add(instructions);
 		paragraphs.add(SPEAKERS);
+		paragraphs.add(LAST.formatted(answered.getName()));
 		contributions.forEach(contribution -> paragraphs.addAll(contribution.getInstructions()));
 
 		return String.join("\n\n", paragraphs);
