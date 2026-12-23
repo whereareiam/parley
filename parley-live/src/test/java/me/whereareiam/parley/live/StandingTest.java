@@ -55,8 +55,9 @@ class StandingTest {
 				new Band("neutral", 4, "Be friendly."),
 				new Band("warm", 20, "Be warm and a little playful with them.")),
 				new GrudgeSettings(0, "cold", Duration.ofDays(1))), store, Clock.systemUTC());
-		agent = LiveParley.agent("You are Yui, a Discord bot. Answer in one or two sentences.", new MemoryTranscript(),
-				List.of(new StandingFeature(standing)));
+		MemoryTranscript transcript = new MemoryTranscript();
+		agent = LiveParley.agent("You are Yui, a Discord bot. Answer in one or two sentences.", transcript,
+				List.of(new StandingFeature(standing, LiveParley.impressions(transcript))));
 	}
 
 	@Test

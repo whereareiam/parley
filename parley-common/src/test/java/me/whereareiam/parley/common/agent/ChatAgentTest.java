@@ -174,6 +174,19 @@ class ChatAgentTest {
 	}
 
 	@Test
+	void theTokensAFeatureTook_CountTowardsTheAnswers() {
+		model.says("Hello", 100, 10).says("Hello", 100, 10);
+		Usage judged = Usage.builder().input(1_000).output(1).build();
+		AgentFeature judging = exchange -> new Contribution(List.of(), List.of(), judged);
+		Exchange exchange = new Exchange("m1", GENERAL, ANN, "hi");
+
+		Usage plain = agent(List.of(), 6).respond(exchange).getUsage();
+		Usage both = agent(List.of(judging), 6).respond(exchange).getUsage();
+
+		assertEquals(plain.plus(judged), both);
+	}
+
+	@Test
 	void aHistoryAge_LeavesOutOlderMessagesAndKeepsTheOneAnswered() {
 		transcript.record(GENERAL, Utterance.member(BOB, "who won the event?", NOON.minus(Duration.ofHours(3))));
 		transcript.record(GENERAL, Utterance.agent(YUI, "Carl did", NOON.minus(Duration.ofHours(3))));

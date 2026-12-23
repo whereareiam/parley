@@ -57,7 +57,7 @@ class NotesFeatureTest {
 		String result = feature.contribute(EXCHANGE).getTools().getFirst().getAction()
 				.run(new TestArguments(Map.of("note", "  plays on the survival realm every evening  ")));
 
-		assertEquals("Remembered.", result);
+		assertTrue(result.startsWith("Remembered. Ann sees neither this nor what you wrote beside it"), result);
 		assertEquals("plays on the surviva", notes.get("1").getFirst().getText());
 		assertTrue(feature.contribute(EXCHANGE).getInstructions().getFirst().contains("plays on the surviva"));
 	}

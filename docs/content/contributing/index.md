@@ -42,7 +42,7 @@ parley-feature/
     profile-tool/                   ProfileFeature: member_info
   feature-standing/
     standing-api/                   Standing, StandingStore, Stance, Regard
-    standing-points/                PointsStanding, StandingFeature
+    standing-points/                PointsStanding, StandingFeature, ImpressionJudges
   feature-trigger/
     trigger-api/                    Heard
     trigger-conditia/               the trigger conditions, TriggerParts, TriggerTypes

@@ -38,4 +38,4 @@ A test runs an action with `TestArguments` from `parley-testing`: `tool.getActio
 | `ClockFeature(clock, zone)` | `parley-clock` | `now`: the date and time, in the host's zone or one the model names; models cannot tell the time on their own |
 | `ChanceFeature(random)` | `parley-chance` | `roll`: dice written `2d6`, `d20` or `3d6+2`, each die shown; `pick`: one of a list |
 
-Tools that belong to a feature come with it: knowledge's `list_files`, `search_files` and `read_file`, standing's `note_impression`, memory's `remember`, profiles' `member_info`.
+Tools that belong to a feature come with it: knowledge's `list_files`, `search_files` and `read_file`, memory's `remember`, profiles' `member_info`.

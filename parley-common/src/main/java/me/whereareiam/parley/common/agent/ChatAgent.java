@@ -76,7 +76,8 @@ public final class ChatAgent implements Agent {
 		List<ChatMessage> messages = Conversation.messages(settings.getInstructions(), contributions, history(exchange, asked), exchange);
 		Toolbox toolbox = new Toolbox(contributions);
 
-		Reply reply = answer(messages, toolbox);
+		Usage contributed = contributions.stream().map(Contribution::getUsage).reduce(Usage.none(), Usage::plus);
+		Reply reply = answer(messages, toolbox, contributed);
 		Speaker self = new Speaker(settings.getName(), settings.getName());
 		transcript.record(exchange.getScope(), Utterance.member(exchange.getSpeaker(), exchange.getText(), asked));
 		transcript.record(exchange.getScope(), Utterance.agent(self, reply.getText(), clock.instant()));
@@ -97,9 +98,9 @@ public final class ChatAgent implements Agent {
 
 	// The last round offers no tools, so the model has to answer in words; what it says then is the answer. A model that
 	// ended with nothing but its thinking is asked once to write its answer.
-	private Reply answer(List<ChatMessage> messages, Toolbox toolbox) {
+	private Reply answer(List<ChatMessage> messages, Toolbox toolbox, Usage contributed) {
 		List<ToolUse> uses = new ArrayList<>();
-		Usage usage = Usage.none();
+		Usage usage = contributed;
 		boolean asked = false;
 		for (int round = 0; ; round++) {
 			boolean last = toolbox.isEmpty() || round >= settings.getToolRounds() || asked;

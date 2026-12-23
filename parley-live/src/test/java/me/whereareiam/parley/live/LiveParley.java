@@ -6,8 +6,11 @@ import me.whereareiam.parley.Agent;
 import me.whereareiam.parley.AgentFeature;
 import me.whereareiam.parley.Parley;
 import me.whereareiam.parley.Transcript;
+import me.whereareiam.parley.feature.standing.points.ImpressionJudges;
 import me.whereareiam.parley.model.AgentSettings;
 import me.whereareiam.parley.model.ParleySettings;
+import me.whereareiam.parley.model.judge.JudgeSettings;
+import me.whereareiam.parley.model.judge.ListenSettings;
 import me.whereareiam.parley.model.provider.ChainSettings;
 import me.whereareiam.parley.model.provider.HealthSettings;
 import me.whereareiam.parley.model.provider.ModelReference;
@@ -49,15 +52,31 @@ final class LiveParley {
 	 * @return the agent
 	 */
 	static @NotNull Agent agent(@NotNull String instructions, @NotNull Transcript transcript, @NotNull List<AgentFeature> features) {
+		return parley().agent(AgentSettings.builder().name("Yui").chain("live").instructions(instructions).build(), transcript, features);
+	}
+
+	/**
+	 * Builds the judges of how a message to Yui came across, over the live chain.
+	 *
+	 * @param transcript the agent's history
+	 * @return the judges
+	 */
+	static @NotNull ImpressionJudges impressions(@NotNull Transcript transcript) {
+		Parley parley = parley();
+
+		return ImpressionJudges.of("Yui", question -> parley.listenJudge(
+				ListenSettings.builder().judge("live").question(question).build(), transcript));
+	}
+
+	private static Parley parley() {
 		ParleySettings settings = new ParleySettings(
 				List.of(ProviderSettings.builder().name("refused").protocol("anthropic").key("sk-ant-refused").maxTokens(2048).build(),
 						ProviderSettings.builder().name("claude").protocol("anthropic").key(key()).maxTokens(2048).build()),
 				List.of(new ChainSettings("live", List.of(new ModelReference("refused", MODEL), REAL))),
-				List.of(),
+				List.of(JudgeSettings.chain("live", "live")),
 				HealthSettings.defaults());
-		Parley parley = Parley.of(settings, List.of(new AnthropicProtocol()), Clock.systemUTC());
 
-		return parley.agent(AgentSettings.builder().name("Yui").chain("live").instructions(instructions).build(), transcript, features);
+		return Parley.of(settings, List.of(new AnthropicProtocol()), Clock.systemUTC());
 	}
 
 	private static String key() {

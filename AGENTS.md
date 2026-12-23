@@ -22,7 +22,7 @@ When changing behavior:
 - root `src/` (artifact `parley`): `Parley`, the door, the one module a host names; it alone depends on `parley-common`.
 - `parley-common`: the standard implementation, `chain` (`ProviderChain`, `Health`, `FailureReading`), `agent` (`ChatAgent`, `Conversation`, `Toolbox`, `JsonArguments`), `judge` (`ChainJudge`, `ChatListenJudge`).
 - `parley-provider/provider-anthropic`, `provider-openai`: one chat protocol each, on LangChain4j's clients; `provider-typesafe`: TypeSafe's judging protocol (`TypeSafeProtocol`, `SystemOneJudge`), its own small HTTP client, since its API is not OpenAI's.
-- `parley-feature/feature-standing`: `standing-api` (`Standing`, `StandingStore`, `Stance`, `Regard`), `standing-points` (`PointsStanding`, `StandingFeature`, `PointsSettings`, `GrudgeSettings`, `Band`).
+- `parley-feature/feature-standing`: `standing-api` (`Standing`, `StandingStore`, `Stance`, `Regard`), `standing-points` (`PointsStanding`, `StandingFeature`, `ImpressionJudges`, `PointsSettings`, `GrudgeSettings`, `Band`).
 - `parley-feature/feature-clock` (`ClockFeature`: `now`), `feature-chance` (`ChanceFeature`: `roll`, `pick`).
 - `parley-feature/feature-memory`: `memory-api` (`NoteStore`, `Note`), `memory-notes` (`NotesFeature`: `remember`).
 - `parley-feature/feature-profile`: `profile-api` (`ProfileSource`, `Profile`), `profile-tool` (`ProfileFeature`: `member_info`).
