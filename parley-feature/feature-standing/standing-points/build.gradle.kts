@@ -12,4 +12,5 @@ dependencies {
     api(projects.parleyFeature.featureStanding.standingApi)
 
     testImplementation(projects.parleyTesting)
+    testImplementation(libs.threeten.extra)
 }

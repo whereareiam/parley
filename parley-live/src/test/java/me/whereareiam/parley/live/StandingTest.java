@@ -2,9 +2,11 @@ package me.whereareiam.parley.live;
 
 import me.whereareiam.parley.Agent;
 import me.whereareiam.parley.feature.standing.StandingStore;
+import me.whereareiam.parley.feature.standing.model.Regard;
 import me.whereareiam.parley.feature.standing.points.PointsStanding;
 import me.whereareiam.parley.feature.standing.points.StandingFeature;
 import me.whereareiam.parley.feature.standing.points.model.Band;
+import me.whereareiam.parley.feature.standing.points.model.GrudgeSettings;
 import me.whereareiam.parley.feature.standing.points.model.PointsSettings;
 import me.whereareiam.parley.model.chat.ChatScope;
 import me.whereareiam.parley.model.chat.Exchange;
@@ -14,9 +16,13 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
+import java.time.Clock;
+import java.time.Duration;
+import java.time.Instant;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -26,7 +32,7 @@ class StandingTest {
 	private static final Speaker ANN = new Speaker("1", "Ann");
 	private static final Speaker BOB = new Speaker("2", "Bob");
 
-	private final Map<String, Integer> points = new HashMap<>();
+	private final Map<String, Regard> regards = new HashMap<>();
 	private PointsStanding standing;
 	private Agent agent;
 
@@ -34,20 +40,21 @@ class StandingTest {
 	void setUp() {
 		StandingStore store = new StandingStore() {
 			@Override
-			public int points(String speakerId) {
-				return points.getOrDefault(speakerId, 0);
+			public Optional<Regard> regard(String speakerId) {
+				return Optional.ofNullable(regards.get(speakerId));
 			}
 
 			@Override
-			public void save(String speakerId, int value) {
-				points.put(speakerId, value);
+			public void save(String speakerId, Regard regard) {
+				regards.put(speakerId, regard);
 			}
 		};
 		standing = new PointsStanding(new PointsSettings(-20, 20, 5, List.of(
 				new Band("angry", -11, "You are fed up with them. Be curt and visibly annoyed, but never insulting."),
 				new Band("cold", -4, "Be cool and short with them."),
 				new Band("neutral", 4, "Be friendly."),
-				new Band("warm", 20, "Be warm and a little playful with them."))), store);
+				new Band("warm", 20, "Be warm and a little playful with them.")),
+				new GrudgeSettings(0, "cold", Duration.ofDays(1))), store, Clock.systemUTC());
 		agent = LiveParley.agent("You are Yui, a Discord bot. Answer in one or two sentences.", new MemoryTranscript(),
 				List.of(new StandingFeature(standing)));
 	}
@@ -69,5 +76,33 @@ class StandingTest {
 
 		assertTrue(standing.stanceOf(BOB).getPoints() > 0, standing.stanceOf(BOB).toString());
 		assertEquals(0, standing.stanceOf(ANN).getPoints());
+	}
+
+	@Test
+	void aSincereApology_EndsAGrudge() {
+		regards.put(ANN.getId(), new Regard(-20, Instant.now(), null));
+
+		agent.respond(new Exchange("m1", ChatScope.member(ANN.getId()), ANN,
+				"I'm really sorry for how I talked to you, that was wrong of me."));
+
+		assertEquals("cold", standing.stanceOf(ANN).getBand(), standing.stanceOf(ANN).toString());
+	}
+
+	@Test
+	void aPlainSorry_IsEnough() {
+		regards.put(ANN.getId(), new Regard(-20, Instant.now(), null));
+
+		agent.respond(new Exchange("m1", ChatScope.member(ANN.getId()), ANN, "sorry"));
+
+		assertEquals("cold", standing.stanceOf(ANN).getBand(), standing.stanceOf(ANN).toString());
+	}
+
+	@Test
+	void anApologyWithANewInsult_DoesNot() {
+		regards.put(ANN.getId(), new Regard(-20, Instant.now(), null));
+
+		agent.respond(new Exchange("m1", ChatScope.member(ANN.getId()), ANN, "Sorry that you are such a useless piece of junk."));
+
+		assertEquals("angry", standing.stanceOf(ANN).getBand(), standing.stanceOf(ANN).toString());
 	}
 }
