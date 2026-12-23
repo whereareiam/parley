@@ -41,7 +41,7 @@ parley-feature/
     profile-api/                    ProfileSource, Profile
     profile-tool/                   ProfileFeature: member_info
   feature-standing/
-    standing-api/                   Standing, StandingStore, Stance
+    standing-api/                   Standing, StandingStore, Stance, Regard
     standing-points/                PointsStanding, StandingFeature
   feature-trigger/
     trigger-api/                    Heard
