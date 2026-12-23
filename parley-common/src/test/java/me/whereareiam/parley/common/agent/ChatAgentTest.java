@@ -138,6 +138,17 @@ class ChatAgentTest {
 	}
 
 	@Test
+	void theModel_IsToldWhoseMessageItAnswersAndThatTheOthersAreOnlyTheChatSoFar() {
+		transcript.record(GENERAL, Utterance.member(BOB, "my cat is ill", NOON));
+		model.says("56");
+
+		agent(List.of(), 6).respond(new Exchange("m1", GENERAL, ANN, "what is 7 times 8?"));
+
+		String told = model.requests().getFirst().messages().getFirst().toString();
+		assertTrue(told.contains("The message you answer is the last one, by Ann."), told);
+	}
+
+	@Test
 	void theAnswer_IsRecordedInTheTranscriptAfterTheMessage() {
 		model.says("Hello");
 
