@@ -63,7 +63,7 @@ class SystemOneJudgeTest {
 		Estimate estimate = judge().estimate("Ann: hey yui\nBob: what do you think?", "Is it meant for Yui?");
 
 		assertEquals(0.83, estimate.getProbability());
-		assertEquals(new Usage(120, 1), estimate.getUsage());
+		assertEquals(Usage.builder().input(120).output(1).build(), estimate.getUsage());
 		Received request = received.getFirst();
 		JsonNode body = JSON.readTree(request.body());
 		assertEquals("POST", request.method());

@@ -54,7 +54,7 @@ if (judgement.isMeant()) reply = agent.respond(exchange);
 
 The question above, with Jev at the default threshold, judged all 18 scenes of a test on a Discord server's chat correctly: people greeting the agent by name, going on with what it said, and people only talking to each other or about it.
 
-`Judgement.getUsage()` gives the tokens the judge took, so a host can count them against a budget, and `getProbability()` what the judge held. `judge` blocks until the judge answered, so call it off the chat's event thread. When the judge cannot answer it throws a `ParleyException`: `JudgeFailedException` from a judging model, or a chain's own exceptions; a host that only listens usually stays silent then.
+`Judgement.getUsage()` gives the tokens the judge took, [in the same four counts](../chains/index.md#settings) as an answer's, so a host can count them against a budget, and `getProbability()` what the judge held. `judge` blocks until the judge answered, so call it off the chat's event thread. When the judge cannot answer it throws a `ParleyException`: `JudgeFailedException` from a judging model, or a chain's own exceptions; a host that only listens usually stays silent then.
 
 ## TypeSafe
 

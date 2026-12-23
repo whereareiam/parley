@@ -1,7 +1,9 @@
 package me.whereareiam.parley.testing;
 
 import dev.langchain4j.model.chat.ChatModel;
+import dev.langchain4j.model.chat.response.ChatResponse;
 import me.whereareiam.parley.ChatProtocol;
+import me.whereareiam.parley.model.answer.Usage;
 import me.whereareiam.parley.model.provider.ProviderSettings;
 import org.jetbrains.annotations.NotNull;
 
@@ -39,5 +41,10 @@ public final class ScriptedProtocol implements ChatProtocol {
 	@Override
 	public @NotNull List<String> balanceMarkers() {
 		return List.of("balance is empty");
+	}
+
+	@Override
+	public @NotNull Usage usage(@NotNull ChatResponse response) {
+		return response.tokenUsage() instanceof ScriptedTokens tokens ? tokens.getUsage() : ChatProtocol.super.usage(response);
 	}
 }

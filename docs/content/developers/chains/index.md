@@ -47,7 +47,23 @@ ProviderSettings.builder().name("willow").protocol("openai").url("https://api.hi
 
 The Claude API's instructions are cached, since they repeat with every message. Each model's own retries are off: the chain decides what follows a failure.
 
-`Reply.getUsage()` gives the tokens an answer took over all its requests, tool rounds included, so a host can budget them.
+`Reply.getUsage()` gives the tokens an answer took over all its requests, tool rounds included, so a host can budget them. Each token is in one of four counts:
+
+| Count | Tokens |
+| --- | --- |
+| `getInput()` | read by the models at the ordinary price |
+| `getCacheRead()` | read from the provider's cache, at a fraction of that price |
+| `getCacheWritten()` | read and kept in the provider's cache for the next request, which the Claude API charges a little more for |
+| `getOutput()` | written by the models |
+
+`total()` is all four together. Providers price them differently, so a budget that follows the cost weighs them itself, for example with a tenth of the tokens read from the cache:
+
+```java
+Usage usage = reply.getUsage();
+long counted = usage.getInput() + usage.getCacheWritten() + usage.getOutput() + usage.getCacheRead() / 10;
+```
+
+An OpenAI-compatible API's `getCacheWritten()` stays 0: what it keeps in its cache is part of `getInput()`.
 
 `Reply.getFinish()` says how the model's last message ended: its `Ending` (`ANSWERED`, `CUT_OFF` at the most tokens, `REFUSED`, or `OTHER`) and the kinds of content it held (`TEXT`, `THINKING`, `TOOL_CALLS`), so a host can tell an empty answer's cause. A model that ends with nothing but its thinking is asked once to write its answer. The Claude API counts thinking against a request's most tokens, so the Anthropic protocol thinks only as far as `thinking` allows, adds it on top of the answer's most, and turns thinking off without it; it reads the API's own `stop_reason`, which tells a refusal apart.
 

@@ -65,7 +65,7 @@ class ChatAgentTest {
 		model = new ScriptedModel();
 		transcript = new MemoryTranscript();
 		Health health = new Health(HealthSettings.defaults(), Clock.systemUTC());
-		chain = new ProviderChain("chat", List.of(new ProviderChain.Link(MODEL, model, List.of(), PROTOCOL::ending, 0)), health);
+		chain = new ProviderChain("chat", List.of(new ProviderChain.Link(MODEL, model, List.of(), PROTOCOL, 0)), health);
 	}
 
 	@Test
@@ -268,7 +268,7 @@ class ChatAgentTest {
 		Reply reply = new ChatAgent(settings, chain, transcript, List.of(tools), clock).respond(new Exchange("m1", GENERAL, ANN, "?"));
 
 		assertEquals(400, model.requests().getFirst().maxOutputTokens());
-		assertEquals(new Usage(120, 15), reply.getUsage());
+		assertEquals(Usage.builder().input(120).output(15).build(), reply.getUsage());
 	}
 
 	@Test

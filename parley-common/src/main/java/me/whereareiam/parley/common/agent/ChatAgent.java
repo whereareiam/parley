@@ -7,7 +7,6 @@ import dev.langchain4j.data.message.ToolExecutionResultMessage;
 import dev.langchain4j.data.message.UserMessage;
 import dev.langchain4j.model.chat.request.ChatRequest;
 import dev.langchain4j.model.chat.request.ToolChoice;
-import dev.langchain4j.model.output.TokenUsage;
 import lombok.RequiredArgsConstructor;
 import me.whereareiam.parley.Agent;
 import me.whereareiam.parley.AgentFeature;
@@ -106,7 +105,7 @@ public final class ChatAgent implements Agent {
 			boolean last = toolbox.isEmpty() || round >= settings.getToolRounds() || asked;
 			ProviderChain.Answer answer = chain.answer(request(messages, toolbox, last));
 			AiMessage message = answer.getResponse().aiMessage();
-			usage = usage.plus(usage(answer.getResponse().tokenUsage()));
+			usage = usage.plus(answer.getUsage());
 			Finish finish = new Finish(answer.getEnding(), content(message));
 
 			if (!asked && thoughtOnly(finish)) {
@@ -138,12 +137,6 @@ public final class ChatAgent implements Agent {
 	// A model that finished having only thought, without a word of its answer.
 	private static boolean thoughtOnly(Finish finish) {
 		return finish.getEnding() == Ending.ANSWERED && finish.getContent().equals(Set.of(ContentKind.THINKING));
-	}
-
-	private static Usage usage(TokenUsage tokens) {
-		if (tokens == null) return Usage.none();
-
-		return new Usage(Objects.requireNonNullElse(tokens.inputTokenCount(), 0), Objects.requireNonNullElse(tokens.outputTokenCount(), 0));
 	}
 
 	private ChatRequest request(List<ChatMessage> messages, Toolbox toolbox, boolean last) {

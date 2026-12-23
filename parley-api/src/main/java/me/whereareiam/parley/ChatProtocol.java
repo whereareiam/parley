@@ -2,16 +2,19 @@ package me.whereareiam.parley;
 
 import dev.langchain4j.model.chat.ChatModel;
 import dev.langchain4j.model.chat.response.ChatResponse;
+import dev.langchain4j.model.output.TokenUsage;
+import me.whereareiam.parley.model.answer.Usage;
 import me.whereareiam.parley.model.provider.ProviderSettings;
 import me.whereareiam.parley.type.Ending;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.List;
+import java.util.Objects;
 
 /**
  * The protocol of an API with chat models, such as the Claude API's or OpenAI's, which resellers speak too: it builds
- * the chat model of one model of a provider, says how such an API writes that a balance ran out, why a model stopped,
- * and how many tokens a model of a provider writes beside its answer.
+ * the chat model of one model of a provider, says how such an API writes that a balance ran out, why a model stopped and
+ * which tokens a response took, and how many tokens a model of a provider writes beside its answer.
  */
 public interface ChatProtocol extends ProviderProtocol {
 	/**
@@ -47,6 +50,23 @@ public interface ChatProtocol extends ProviderProtocol {
 			case CONTENT_FILTER -> Ending.REFUSED;
 			default -> Ending.OTHER;
 		};
+	}
+
+	/**
+	 * The tokens a response took, read from it: LangChain4j's counts of what the model read and wrote, unless the protocol
+	 * reads its API's own, which tell apart what its cache served.
+	 *
+	 * @param response the model's response
+	 * @return the tokens; none when the response counts none
+	 */
+	default @NotNull Usage usage(@NotNull ChatResponse response) {
+		TokenUsage tokens = response.tokenUsage();
+		if (tokens == null) return Usage.none();
+
+		return Usage.builder()
+				.input(Objects.requireNonNullElse(tokens.inputTokenCount(), 0))
+				.output(Objects.requireNonNullElse(tokens.outputTokenCount(), 0))
+				.build();
 	}
 
 	/**
