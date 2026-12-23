@@ -43,9 +43,9 @@ class ProviderChainTest {
 		glm = new ScriptedModel();
 		Health health = new Health(HealthSettings.defaults(), clock);
 		chain = new ProviderChain("smart", List.of(
-				new ProviderChain.Link(OPUS, opus, List.of("credit balance"), PROTOCOL::ending, 0),
-				new ProviderChain.Link(HAIKU, haiku, List.of("credit balance"), PROTOCOL::ending, 0),
-				new ProviderChain.Link(GLM, glm, List.of("insufficient_quota"), PROTOCOL::ending, 0)
+				new ProviderChain.Link(OPUS, opus, List.of("credit balance"), PROTOCOL, 0),
+				new ProviderChain.Link(HAIKU, haiku, List.of("credit balance"), PROTOCOL, 0),
+				new ProviderChain.Link(GLM, glm, List.of("insufficient_quota"), PROTOCOL, 0)
 		), health);
 	}
 
@@ -62,7 +62,7 @@ class ProviderChainTest {
 	@Test
 	void aModelThatThinks_GetsRoomForItsThinkingOnTopOfTheAnswersMost() {
 		ScriptedModel thinker = new ScriptedModel().says("hi");
-		ProviderChain.Link link = new ProviderChain.Link(OPUS, thinker, List.of(), PROTOCOL::ending, 1024);
+		ProviderChain.Link link = new ProviderChain.Link(OPUS, thinker, List.of(), PROTOCOL, 1024);
 		ProviderChain thinking = new ProviderChain("smart", List.of(link),
 				new Health(HealthSettings.defaults(), clock));
 		ChatRequest limited = REQUEST.toBuilder().maxOutputTokens(400).build();

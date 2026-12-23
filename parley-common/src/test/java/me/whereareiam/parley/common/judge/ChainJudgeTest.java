@@ -33,7 +33,7 @@ class ChainJudgeTest {
 	void setUp() {
 		model = new ScriptedModel();
 		Health health = new Health(HealthSettings.defaults(), Clock.systemUTC());
-		ProviderChain.Link link = new ProviderChain.Link(MODEL, model, List.of(), PROTOCOL::ending, 0);
+		ProviderChain.Link link = new ProviderChain.Link(MODEL, model, List.of(), PROTOCOL, 0);
 		judge = new ChainJudge(new ProviderChain("cheap", List.of(link), health));
 	}
 
@@ -45,7 +45,7 @@ class ChainJudgeTest {
 
 		List<ChatMessage> messages = model.requests().getFirst().messages();
 		assertEquals(1, estimate.getProbability());
-		assertEquals(new Usage(90, 1), estimate.getUsage());
+		assertEquals(Usage.builder().input(90).output(1).build(), estimate.getUsage());
 		assertEquals(SystemMessage.from(ChainJudge.INSTRUCTIONS), messages.getFirst());
 		assertEquals(UserMessage.from("Ann: hey yui\n\nQuestion: Is it meant for Yui?"), messages.get(1));
 	}

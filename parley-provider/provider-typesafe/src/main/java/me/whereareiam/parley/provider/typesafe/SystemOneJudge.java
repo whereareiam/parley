@@ -102,8 +102,9 @@ final class SystemOneJudge implements Judge {
 		JsonNode probability = answer.path("answers").path(QUESTION).path("noul");
 		if (!probability.isNumber()) throw new JudgeFailedException(name, "TypeSafe's answer holds no probability: " + answer);
 
-		JsonNode usage = answer.path("usage");
+		JsonNode tokens = answer.path("usage");
+		Usage usage = Usage.builder().input(tokens.path("input_tokens").asInt()).output(tokens.path("output_tokens").asInt()).build();
 
-		return new Estimate(probability.asDouble(), new Usage(usage.path("input_tokens").asInt(), usage.path("output_tokens").asInt()));
+		return new Estimate(probability.asDouble(), usage);
 	}
 }

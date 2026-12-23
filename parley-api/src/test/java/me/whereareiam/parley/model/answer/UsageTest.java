@@ -6,11 +6,14 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 
 class UsageTest {
 	@Test
-	void usages_AddUpReadAndWrittenTokens() {
-		Usage usage = new Usage(100, 20).plus(new Usage(50, 5));
+	void usages_AddUpEachCountOnItsOwn() {
+		Usage first = Usage.builder().input(100).cacheRead(9000).cacheWritten(2000).output(20).build();
+		Usage second = Usage.builder().input(50).cacheRead(11_000).output(5).build();
 
-		assertEquals(new Usage(150, 25), usage);
-		assertEquals(175, usage.total());
+		Usage both = first.plus(second);
+
+		assertEquals(Usage.builder().input(150).cacheRead(20_000).cacheWritten(2000).output(25).build(), both);
+		assertEquals(22_175, both.total());
 		assertEquals(0, Usage.none().total());
 	}
 }

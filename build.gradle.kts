@@ -35,6 +35,7 @@ dependencies {
 
     implementation(projects.parleyCommon)
 
+    testImplementation(projects.parleyProvider.providerAnthropic)
     testImplementation(projects.parleyTesting)
 }
 

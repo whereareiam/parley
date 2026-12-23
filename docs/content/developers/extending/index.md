@@ -26,7 +26,7 @@ A tool throws a `ToolArgumentException` for a mistake the model can correct, whi
 
 ## A protocol
 
-A protocol is how a provider's API is reached, named by provider settings. A `ChatProtocol` builds the LangChain4j `ChatModel` of one model of a provider and names the words its errors use for a balance that ran out. It turns its client's own retries off; the chain decides what follows a failure.
+A protocol is how a provider's API is reached, named by provider settings. A `ChatProtocol` builds the LangChain4j `ChatModel` of one model of a provider and names the words its errors use for a balance that ran out. It turns its client's own retries off; the chain decides what follows a failure. An API that counts what its cache served overrides `usage`, so those tokens reach `Usage.getCacheRead()` and `getCacheWritten()` and are not counted twice.
 
 ```java
 public final class GeminiProtocol implements ChatProtocol {
@@ -44,7 +44,7 @@ A `JudgeProtocol` builds the `Judge` of one model of a provider instead, for an 
 
 ## Tests
 
-`parley-testing` gives a `ScriptedProtocol` whose models answer from a script (`says`, `calls`, `fails`) and keep the requests they got, and a `MemoryTranscript`.
+`parley-testing` gives a `ScriptedProtocol` whose models answer from a script (`says`, `calls`, `fails`), report the `Usage` a test gives `says`, and keep the requests they got, and a `MemoryTranscript`.
 
 ```java
 ScriptedProtocol scripted = new ScriptedProtocol();

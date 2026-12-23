@@ -1,8 +1,11 @@
 package me.whereareiam.parley.provider.openai;
 
 import dev.langchain4j.model.chat.ChatModel;
+import dev.langchain4j.model.chat.response.ChatResponse;
 import dev.langchain4j.model.openai.OpenAiChatModel;
+import dev.langchain4j.model.openai.OpenAiTokenUsage;
 import me.whereareiam.parley.ChatProtocol;
+import me.whereareiam.parley.model.answer.Usage;
 import me.whereareiam.parley.model.provider.ProviderSettings;
 import org.jetbrains.annotations.NotNull;
 
@@ -41,5 +44,20 @@ public final class OpenAiProtocol implements ChatProtocol {
 	@Override
 	public @NotNull List<String> balanceMarkers() {
 		return List.of("insufficient_quota", "insufficient balance", "insufficient funds");
+	}
+
+	/**
+	 * OpenAI counts what its cache served within its prompt tokens, so it is taken out of them. What it kept in its cache
+	 * stays among them: the API does not say how that count relates to the others.
+	 */
+	@Override
+	public @NotNull Usage usage(@NotNull ChatResponse response) {
+		Usage usage = ChatProtocol.super.usage(response);
+		if (!(response.tokenUsage() instanceof OpenAiTokenUsage tokens) || tokens.inputTokensDetails() == null) return usage;
+
+		Integer cached = tokens.inputTokensDetails().cachedTokens();
+		if (cached == null) return usage;
+
+		return usage.toBuilder().input(usage.getInput() - cached).cacheRead(cached).build();
 	}
 }

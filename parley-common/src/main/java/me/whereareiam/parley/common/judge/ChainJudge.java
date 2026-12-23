@@ -3,7 +3,6 @@ package me.whereareiam.parley.common.judge;
 import dev.langchain4j.data.message.SystemMessage;
 import dev.langchain4j.data.message.UserMessage;
 import dev.langchain4j.model.chat.request.ChatRequest;
-import dev.langchain4j.model.output.TokenUsage;
 import lombok.RequiredArgsConstructor;
 import me.whereareiam.parley.common.chain.ProviderChain;
 import me.whereareiam.parley.exception.JudgeFailedException;
@@ -37,17 +36,11 @@ public final class ChainJudge implements Judge {
 		ProviderChain.Answer answer = chain.answer(request);
 		String said = Objects.requireNonNullElse(answer.getResponse().aiMessage().text(), "").strip();
 		String word = said.toLowerCase(Locale.ROOT);
-		Usage usage = usage(answer.getResponse().tokenUsage());
+		Usage usage = answer.getUsage();
 
 		if (word.startsWith("yes")) return new Estimate(1, usage);
 		if (word.startsWith("no")) return new Estimate(0, usage);
 
 		throw new JudgeFailedException(answer.getModel().toString(), "it answered neither yes nor no: " + said);
-	}
-
-	private static Usage usage(TokenUsage tokens) {
-		if (tokens == null) return Usage.none();
-
-		return new Usage(Objects.requireNonNullElse(tokens.inputTokenCount(), 0), Objects.requireNonNullElse(tokens.outputTokenCount(), 0));
 	}
 }

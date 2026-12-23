@@ -7,7 +7,7 @@ import dev.langchain4j.model.chat.ChatModel;
 import dev.langchain4j.model.chat.request.ChatRequest;
 import dev.langchain4j.model.chat.response.ChatResponse;
 import dev.langchain4j.model.output.FinishReason;
-import dev.langchain4j.model.output.TokenUsage;
+import me.whereareiam.parley.model.answer.Usage;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.ArrayDeque;
@@ -45,7 +45,18 @@ public final class ScriptedModel implements ChatModel {
 	 * @return this model
 	 */
 	public @NotNull ScriptedModel says(@NotNull String text, int input, int output) {
-		script.add(() -> ChatResponse.builder().aiMessage(AiMessage.from(text)).tokenUsage(new TokenUsage(input, output)).build());
+		return says(text, Usage.builder().input(input).output(output).build());
+	}
+
+	/**
+	 * Next answers with words, and reports the tokens it took, a cache's among them.
+	 *
+	 * @param text  the words
+	 * @param usage the tokens
+	 * @return this model
+	 */
+	public @NotNull ScriptedModel says(@NotNull String text, @NotNull Usage usage) {
+		script.add(() -> ChatResponse.builder().aiMessage(AiMessage.from(text)).tokenUsage(new ScriptedTokens(usage)).build());
 
 		return this;
 	}

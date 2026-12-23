@@ -5,14 +5,17 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import dev.langchain4j.http.client.SuccessfulHttpResponse;
 import dev.langchain4j.model.anthropic.AnthropicChatModel;
 import dev.langchain4j.model.anthropic.AnthropicChatResponseMetadata;
+import dev.langchain4j.model.anthropic.AnthropicTokenUsage;
 import dev.langchain4j.model.chat.ChatModel;
 import dev.langchain4j.model.chat.response.ChatResponse;
 import me.whereareiam.parley.ChatProtocol;
+import me.whereareiam.parley.model.answer.Usage;
 import me.whereareiam.parley.model.provider.ProviderSettings;
 import me.whereareiam.parley.type.Ending;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 
 /**
@@ -68,6 +71,20 @@ public final class AnthropicProtocol implements ChatProtocol {
 		return stopReason(response)
 				.map(wire -> StopReason.of(wire).map(StopReason::getEnding).orElse(Ending.OTHER))
 				.orElseGet(() -> ChatProtocol.super.ending(response));
+	}
+
+	/**
+	 * The Claude API counts what its cache served and what it kept in it beside its input tokens, not within them.
+	 */
+	@Override
+	public @NotNull Usage usage(@NotNull ChatResponse response) {
+		Usage usage = ChatProtocol.super.usage(response);
+		if (!(response.tokenUsage() instanceof AnthropicTokenUsage tokens)) return usage;
+
+		return usage.toBuilder()
+				.cacheRead(Objects.requireNonNullElse(tokens.cacheReadInputTokens(), 0))
+				.cacheWritten(Objects.requireNonNullElse(tokens.cacheCreationInputTokens(), 0))
+				.build();
 	}
 
 	/**

@@ -57,7 +57,7 @@ class ChatListenJudgeTest {
 
 		assertTrue(judgement.isMeant());
 		assertEquals(0.5, judgement.getProbability());
-		assertEquals(new Usage(40, 1), judgement.getUsage());
+		assertEquals(Usage.builder().input(40).output(1).build(), judgement.getUsage());
 	}
 
 	@Test
@@ -82,7 +82,7 @@ class ChatListenJudgeTest {
 		return new ChatListenJudge(settings, (scene, question) -> {
 			scenes.add(scene);
 			assertEquals(QUESTION, question);
-			return new Estimate(probability, new Usage(40, 1));
+			return new Estimate(probability, Usage.builder().input(40).output(1).build());
 		}, transcript);
 	}
 }
