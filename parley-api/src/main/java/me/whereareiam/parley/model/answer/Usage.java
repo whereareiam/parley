@@ -5,9 +5,9 @@ import lombok.Value;
 import org.jetbrains.annotations.NotNull;
 
 /**
- * The tokens an answer took, over every request it made, tool rounds included, as the providers counted them. Each
- * token is in one count only, since providers price reading, reading from their cache, keeping in it and writing
- * differently. A count left out of the builder is zero.
+ * The tokens an answer took, over every request it made, tool rounds and the judges its features asked included, as the
+ * providers counted them. Each token is in one count only, since providers price reading, reading from their cache,
+ * keeping in it and writing differently. A count left out of the builder is zero.
  */
 @Value
 @Builder(toBuilder = true)

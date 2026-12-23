@@ -1,87 +1,149 @@
 package me.whereareiam.parley.feature.standing.points;
 
-import me.whereareiam.parley.exception.ToolArgumentException;
+import me.whereareiam.parley.exception.JudgeFailedException;
 import me.whereareiam.parley.feature.standing.model.Regard;
+import me.whereareiam.parley.judge.ListenJudge;
+import me.whereareiam.parley.model.answer.Usage;
 import me.whereareiam.parley.model.chat.ChatScope;
 import me.whereareiam.parley.model.chat.Exchange;
 import me.whereareiam.parley.model.chat.Speaker;
 import me.whereareiam.parley.model.feature.Contribution;
-import me.whereareiam.parley.model.feature.Tool;
-import me.whereareiam.parley.testing.TestArguments;
+import me.whereareiam.parley.model.judge.Judgement;
 import org.junit.jupiter.api.Test;
 
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
+import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class StandingFeatureTest {
 	private static final Speaker ANN = new Speaker("1", "Ann");
-	private static final Exchange EXCHANGE = new Exchange("m1", ChatScope.channel("general"), ANN, "you are useless");
+	private static final Exchange EXCHANGE = new Exchange("m1", ChatScope.channel("general"), ANN, "hello");
 
 	private final MapStore store = new MapStore();
-	private final StandingFeature feature = new StandingFeature(new PointsStanding(PointsStandingTest.SETTINGS, store,
-			Clock.fixed(PointsStandingTest.NOON, ZoneOffset.UTC)));
+	private final PointsStanding standing = new PointsStanding(PointsStandingTest.SETTINGS, store,
+			Clock.fixed(PointsStandingTest.NOON, ZoneOffset.UTC));
+	private final List<String> asked = new ArrayList<>();
 
 	@Test
-	void theModel_IsToldTheMembersBandInItsWords() {
-		regarded(-30, null);
+	void theModel_IsToldTheMembersBandAndNothingOfTheRating() {
+		regarded(5, null);
 
-		Contribution contribution = feature.contribute(EXCHANGE);
+		Contribution contribution = contribute(0, 0, 0);
 
-		assertTrue(contribution.getInstructions().getFirst().startsWith("How you regard Ann (cold): Be cool and short."));
-		assertEquals(StandingFeature.TOOL, contribution.getTools().getFirst().getSpecification().name());
+		assertEquals(List.of("How you regard Ann (neutral): Be friendly."), contribution.getInstructions());
+		assertEquals(List.of(), contribution.getTools());
+		assertEquals(5, points());
 	}
 
 	@Test
-	void theTool_MovesTheMembersPoints() {
-		Tool tool = feature.contribute(EXCHANGE).getTools().getFirst();
+	void aHostileMessage_LowersThePointsBeforeTheAnswer() {
+		regarded(-19, null);
 
-		assertEquals("Noted.", tool.getAction().run(new TestArguments(Map.of("delta", -3, "reason", "rude"))));
-		assertEquals(-3, points());
+		Contribution contribution = contribute(0.9, 0, 0);
+
+		assertEquals(-24, points());
+		assertTrue(contribution.getInstructions().getFirst().startsWith("How you regard Ann (cold)"), contribution.toString());
+		assertEquals(List.of("hostile"), asked);
 	}
 
 	@Test
-	void aDeltaOutOfRange_IsAMistakeForTheModel() {
-		Tool tool = feature.contribute(EXCHANGE).getTools().getFirst();
+	void aKindMessage_RaisesThem_AndTheSurerTheMore() {
+		contribute(0, 0, 0.6);
+		assertEquals(3, points());
 
-		ToolArgumentException mistake = assertThrows(ToolArgumentException.class,
-				() -> tool.getAction().run(new TestArguments(Map.of("delta", -40, "reason", "rude"))));
-
-		assertEquals("delta must be from -5 to 5.", mistake.getMessage());
-		assertTrue(store.regard("1").isEmpty());
+		contribute(0, 0, 1);
+		assertEquals(8, points());
 	}
 
 	@Test
-	void aGrudge_CanEndWithAnApologyThatCountsOnce() {
+	void anApology_EndsAGrudgeAndCountsOnce() {
 		regarded(-80, null);
-		Contribution contribution = feature.contribute(EXCHANGE);
 
-		String answer = tool(contribution, StandingFeature.FORGIVE).getAction().run(new TestArguments(Map.of("reason", "means it")));
-		tool(contribution, StandingFeature.TOOL).getAction().run(new TestArguments(Map.of("delta", 5, "reason", "sorry")));
+		String told = contribute(0, 0.9, 0.9).getInstructions().getFirst();
 
-		assertTrue(answer.contains("How you regard Ann (cold): Be cool and short."), answer);
 		assertEquals(-20, points());
+		assertTrue(told.startsWith("How you regard Ann (cold)") && told.contains("you forgive them: tell them so"), told);
+		assertEquals(List.of("hostile", "apology"), asked);
 	}
 
 	@Test
-	void withoutAGrudge_NoApologyIsOffered() {
-		assertEquals(List.of(StandingFeature.TOOL), tools(feature.contribute(EXCHANGE)));
+	void anApologyWithAnInsult_IsNotForgiven() {
+		regarded(-80, null);
+
+		String told = contribute(0.9, 0.9, 0).getInstructions().getFirst();
+
+		assertEquals(-85, points());
+		assertTrue(told.contains("You have not forgiven them"), told);
 	}
 
 	@Test
-	void afterForgivingRecently_TheModelIsToldNotToSayItForgives() {
+	void withoutAGrudge_NobodyAsksForAnApology() {
+		contribute(0, 0.9, 0);
+
+		assertEquals(List.of("hostile", "kind"), asked);
+	}
+
+	@Test
+	void afterForgivingRecently_AnApologyOnlyCountsAsKindWords() {
 		regarded(-80, PointsStandingTest.NOON);
 
-		Contribution contribution = feature.contribute(EXCHANGE);
+		String told = contribute(0, 0.9, 0.8).getInstructions().getFirst();
 
-		assertEquals(List.of(StandingFeature.TOOL), tools(contribution));
-		assertTrue(contribution.getInstructions().getFirst().contains("do not say that you forgive them"));
+		assertEquals(-76, points());
+		assertTrue(told.contains("You forgave them only recently"), told);
+		assertFalse(asked.contains("apology"));
+	}
+
+	@Test
+	void whenAJudgeCannotAnswer_ThePointsStayAndTheAgentStillAnswers() {
+		regarded(-80, null);
+		ListenJudge failing = exchange -> {
+			throw new JudgeFailedException("jev", "down");
+		};
+
+		Contribution contribution = new StandingFeature(standing, ImpressionJudges.of("Yui", question -> failing)).contribute(EXCHANGE);
+
+		assertEquals(-80, points());
+		assertTrue(contribution.getInstructions().getFirst().startsWith("How you regard Ann (angry)"), contribution.toString());
+	}
+
+	@Test
+	void theTokensOfTheJudges_AreCounted() {
+		assertEquals(20, contribute(0, 0, 0).getUsage().getInput());
+	}
+
+	@Test
+	void theQuestions_NameTheAgent() {
+		List<String> questions = new ArrayList<>();
+
+		ImpressionJudges.of("Yui", question -> {
+			questions.add(question);
+
+			return judge("any", 0);
+		});
+
+		assertEquals(3, questions.size());
+		assertTrue(questions.stream().allMatch(question -> question.contains("Yui") && !question.contains("{")), questions.toString());
+	}
+
+	private Contribution contribute(double hostile, double apology, double kind) {
+		ImpressionJudges judges = new ImpressionJudges(judge("hostile", hostile), judge("apology", apology), judge("kind", kind));
+
+		return new StandingFeature(standing, judges).contribute(EXCHANGE);
+	}
+
+	private ListenJudge judge(String name, double probability) {
+		return exchange -> {
+			asked.add(name);
+
+			return new Judgement(probability >= 0.5, probability, Usage.builder().input(10).build());
+		};
 	}
 
 	private void regarded(int points, Instant forgivenAt) {
@@ -90,13 +152,5 @@ class StandingFeatureTest {
 
 	private int points() {
 		return store.regard("1").orElseThrow().getPoints();
-	}
-
-	private static List<String> tools(Contribution contribution) {
-		return contribution.getTools().stream().map(tool -> tool.getSpecification().name()).toList();
-	}
-
-	private static Tool tool(Contribution contribution, String name) {
-		return contribution.getTools().stream().filter(tool -> tool.getSpecification().name().equals(name)).findFirst().orElseThrow();
 	}
 }

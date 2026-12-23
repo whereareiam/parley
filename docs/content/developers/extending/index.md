@@ -5,7 +5,7 @@ description: Features and protocols of your own.
 
 ## A feature
 
-A feature is anything an agent has besides its chain. Before each answer, the agent asks every feature for a `Contribution`: paragraphs added to its instructions, and tools the model may call, written as [Tools](../tools/index.md) describes.
+A feature is anything an agent has besides its chain. Before each answer, the agent asks every feature for a `Contribution`: paragraphs added to its instructions, and tools the model may call, written as [Tools](../tools/index.md) describes. A feature that asks a judge or a model for it gives the tokens as the third argument, and they count towards the answer's.
 
 ```java
 public final class TimeFeature implements AgentFeature {

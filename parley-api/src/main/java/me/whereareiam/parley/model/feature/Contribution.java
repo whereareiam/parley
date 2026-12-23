@@ -1,6 +1,7 @@
 package me.whereareiam.parley.model.feature;
 
 import lombok.Value;
+import me.whereareiam.parley.model.answer.Usage;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.List;
@@ -21,14 +22,31 @@ public class Contribution {
 	@NotNull List<Tool> tools;
 
 	/**
-	 * Creates a contribution.
+	 * The tokens the feature took to make it, such as those of a judge it asked; they count towards the answer's.
+	 */
+	@NotNull Usage usage;
+
+	/**
+	 * Creates a contribution that took no tokens.
 	 *
 	 * @param instructions paragraphs added to the agent's instructions, in order
 	 * @param tools        tools the model may call while answering
 	 */
 	public Contribution(@NotNull List<String> instructions, @NotNull List<Tool> tools) {
+		this(instructions, tools, Usage.none());
+	}
+
+	/**
+	 * Creates a contribution.
+	 *
+	 * @param instructions paragraphs added to the agent's instructions, in order
+	 * @param tools        tools the model may call while answering
+	 * @param usage        the tokens the feature took to make it
+	 */
+	public Contribution(@NotNull List<String> instructions, @NotNull List<Tool> tools, @NotNull Usage usage) {
 		this.instructions = List.copyOf(instructions);
 		this.tools = List.copyOf(tools);
+		this.usage = usage;
 	}
 
 	/**

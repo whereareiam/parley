@@ -57,6 +57,7 @@ public final class NotesFeature implements AgentFeature {
 
 		store.add(speaker.getId(), new Note(note.length() > length ? note.substring(0, length) : note, clock.instant()));
 
-		return "Remembered.";
+		return "Remembered. " + speaker.getName() + " sees neither this nor what you wrote beside it: write your whole answer now, "
+				+ "without mentioning the note.";
 	}
 }
