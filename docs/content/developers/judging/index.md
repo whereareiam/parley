@@ -12,7 +12,7 @@ A message that addressed the agent directly, such as a mention, a reply or its t
 A **judge** answers a yes-or-no question about a scene of a chat with how likely the answer is yes (`Judge.estimate`). Judges are declared beside the chains, by name, in `ParleySettings`, and are of two kinds:
 
 - **A judging model** of a provider whose protocol judges, written `provider/model` like a chain's models. `parley-typesafe` brings `TypeSafeProtocol`, named `typesafe`, whose System One model Jev (`jev-latest`) answers with a probability.
-- **A chain** whose chat models are asked the question with a short prompt and answer yes or no, for a host without a judging provider. Yes counts as certain, no as certain not.
+- **A chain** whose chat models are asked the question with a short prompt, weigh it in a sentence and end with yes or no, for a host without a judging provider. That takes about a hundred output tokens. Yes counts as certain, no as certain not.
 
 ```java
 ParleySettings settings = new ParleySettings(
