@@ -149,6 +149,20 @@ class ChatAgentTest {
 	}
 
 	@Test
+	void whatPeopleWroteSinceTheAgentLastSpoke_IsMarkedApartFromTheMessageAnswered() {
+		transcript.record(GENERAL, Utterance.member(BOB, "morning", NOON));
+		transcript.record(GENERAL, Utterance.agent(YUI, "Hi Bob", NOON));
+		transcript.record(GENERAL, Utterance.member(BOB, "yo", NOON));
+		model.says("Hello Ann");
+
+		agent(List.of(), 6).respond(new Exchange("m1", GENERAL, ANN, "Yui"));
+
+		List<ChatMessage> expected = List.of(UserMessage.from("Bob: morning"), AiMessage.from("Hi Bob"), earlier("Bob: yo"),
+				UserMessage.from("Ann: Yui"));
+		assertEquals(expected, model.requests().getFirst().messages().subList(1, 5));
+	}
+
+	@Test
 	void theAnswer_IsRecordedInTheTranscriptAfterTheMessage() {
 		model.says("Hello");
 
@@ -196,8 +210,7 @@ class ChatAgentTest {
 
 		agent(settings().historyAge(Duration.ofMinutes(15)).build()).respond(new Exchange("m1", GENERAL, ANN, "hi"));
 
-		List<ChatMessage> expected = List.of(UserMessage.from("Bob: morning all"), UserMessage.from("Bob: back"),
-				UserMessage.from("Ann: hi"));
+		List<ChatMessage> expected = List.of(earlier("Bob: morning all"), earlier("Bob: back"), UserMessage.from("Ann: hi"));
 		assertEquals(expected, model.requests().getFirst().messages().subList(1, 4));
 	}
 
@@ -210,7 +223,7 @@ class ChatAgentTest {
 
 		agent(settings().historyLimit(2).historyAge(Duration.ofHours(1)).build()).respond(new Exchange("m1", GENERAL, ANN, "hi"));
 
-		List<ChatMessage> expected = List.of(UserMessage.from("Bob: two"), UserMessage.from("Bob: three"), UserMessage.from("Ann: hi"));
+		List<ChatMessage> expected = List.of(earlier("Bob: two"), earlier("Bob: three"), UserMessage.from("Ann: hi"));
 		assertEquals(expected, model.requests().getFirst().messages().subList(1, 4));
 	}
 
@@ -233,7 +246,7 @@ class ChatAgentTest {
 
 		agent(List.of(), 6).respond(new Exchange("m1", GENERAL, ANN, "hello"));
 
-		assertEquals(UserMessage.from("Bob: who won the event?"), model.requests().getFirst().messages().get(1));
+		assertEquals(earlier("Bob: who won the event?"), model.requests().getFirst().messages().get(1));
 	}
 
 	@Test
@@ -304,6 +317,10 @@ class ChatAgentTest {
 
 		assertEquals(UserMessage.from("Ann: it crashes\n\n[Attached file latest.log]\nMissing mod: sodium"),
 				model.requests().getFirst().messages().getLast());
+	}
+
+	private static UserMessage earlier(String line) {
+		return UserMessage.from(Conversation.EARLIER + line);
 	}
 
 	private ChatAgent agent(List<AgentFeature> features, int toolRounds) {

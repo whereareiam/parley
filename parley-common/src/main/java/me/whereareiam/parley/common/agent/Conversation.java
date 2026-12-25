@@ -18,7 +18,7 @@ import java.util.List;
 
 /**
  * The messages a model reads for one answer: the instructions, the scope's history with each speaker named, and the
- * message being answered.
+ * message being answered, told apart from those of other people in the same turn.
  */
 @NoArgsConstructor(access = AccessLevel.PRIVATE)
 final class Conversation {
@@ -29,12 +29,19 @@ final class Conversation {
 			+ "Several people may talk in this chat. Write your answer without a name in front of it.";
 
 	/**
-	 * Told of the message being answered, by the name of who wrote it: a model reads people's messages in a row as one turn,
-	 * and would otherwise answer the earlier ones along with it.
+	 * Told of the messages before the one being answered, by the name of who wrote that one: a model reads people's messages
+	 * in a row as one turn, and would otherwise answer the earlier ones along with it.
 	 */
 	static final String LAST = "The message you answer is the last one, by %s. The messages before it are the chat so far, there "
 			+ "only so that you understand it: they are not said to you now, so do not answer, greet or comment on them or their "
 			+ "writers, unless the last message asks you to.";
+
+	/**
+	 * Stands before each message people wrote since the agent last spoke. Providers join those and the message being answered
+	 * into one turn, where a model takes the writer of an earlier one for the person it answers, above all when the last
+	 * message says little.
+	 */
+	static final String EARLIER = "[Earlier in the chat] ";
 
 	/**
 	 * Builds the messages.
@@ -51,18 +58,26 @@ final class Conversation {
 		messages.add(SystemMessage.from(instructions(instructions, contributions, exchange.getSpeaker())));
 
 		// A model's turn opens with a person's message, so the history's oldest replies of the agent are left out.
-		boolean opened = false;
-		for (Utterance utterance : history) {
-			if (utterance.isFromAgent() && !opened) continue;
-
-			opened = true;
-			messages.add(utterance.isFromAgent() ? AiMessage.from(utterance.getText())
-					: spoken(utterance.getSpeaker(), utterance.getText()));
+		List<Utterance> opened = history.stream().dropWhile(Utterance::isFromAgent).toList();
+		int turn = lastTurn(opened);
+		for (int index = 0; index < opened.size(); index++) {
+			Utterance utterance = opened.get(index);
+			String spoken = spoken(utterance.getSpeaker(), utterance.getText());
+			if (utterance.isFromAgent()) messages.add(AiMessage.from(utterance.getText()));
+			else messages.add(UserMessage.from(index < turn ? spoken : EARLIER + spoken));
 		}
 
-		messages.add(spoken(exchange.getSpeaker(), withAttachments(exchange)));
+		messages.add(UserMessage.from(spoken(exchange.getSpeaker(), withAttachments(exchange))));
 
 		return messages;
+	}
+
+	// Where the messages begin that people wrote since the agent last spoke.
+	private static int lastTurn(List<Utterance> history) {
+		int turn = history.size();
+		while (turn > 0 && !history.get(turn - 1).isFromAgent()) turn--;
+
+		return turn;
 	}
 
 	private static String instructions(String instructions, List<Contribution> contributions, Speaker answered) {
@@ -84,7 +99,7 @@ final class Conversation {
 		return text.toString();
 	}
 
-	private static UserMessage spoken(Speaker speaker, String text) {
-		return UserMessage.from(speaker.getName() + ": " + text);
+	private static String spoken(Speaker speaker, String text) {
+		return speaker.getName() + ": " + text;
 	}
 }
