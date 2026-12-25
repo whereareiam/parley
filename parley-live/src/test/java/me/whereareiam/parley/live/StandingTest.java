@@ -11,6 +11,7 @@ import me.whereareiam.parley.feature.standing.points.model.PointsSettings;
 import me.whereareiam.parley.model.chat.ChatScope;
 import me.whereareiam.parley.model.chat.Exchange;
 import me.whereareiam.parley.model.chat.Speaker;
+import me.whereareiam.parley.model.chat.Utterance;
 import me.whereareiam.parley.testing.MemoryTranscript;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Tag;
@@ -33,6 +34,7 @@ class StandingTest {
 	private static final Speaker BOB = new Speaker("2", "Bob");
 
 	private final Map<String, Regard> regards = new HashMap<>();
+	private MemoryTranscript transcript;
 	private PointsStanding standing;
 	private Agent agent;
 
@@ -55,7 +57,7 @@ class StandingTest {
 				new Band("neutral", 4, "Be friendly."),
 				new Band("warm", 20, "Be warm and a little playful with them.")),
 				new GrudgeSettings(0, "cold", Duration.ofDays(1))), store, Clock.systemUTC());
-		MemoryTranscript transcript = new MemoryTranscript();
+		transcript = new MemoryTranscript();
 		agent = LiveParley.agent("You are Yui, a Discord bot. Answer in one or two sentences.", transcript,
 				List.of(new StandingFeature(standing, LiveParley.impressions(transcript))));
 	}
@@ -96,6 +98,35 @@ class StandingTest {
 		agent.respond(new Exchange("m1", ChatScope.member(ANN.getId()), ANN, "sorry"));
 
 		assertEquals("cold", standing.stanceOf(ANN).getBand(), standing.stanceOf(ANN).toString());
+	}
+
+	@Test
+	void anApologyInAnotherLanguage_IsEnough() {
+		regards.put(ANN.getId(), new Regard(-20, Instant.now(), null));
+
+		agent.respond(new Exchange("m1", ChatScope.member(ANN.getId()), ANN, "извини, был неправ"));
+
+		assertEquals("cold", standing.stanceOf(ANN).getBand(), standing.stanceOf(ANN).toString());
+	}
+
+	@Test
+	void aSorryThatOnlyOpensAQuestion_IsNoApology() {
+		regards.put(ANN.getId(), new Regard(-20, Instant.now(), null));
+
+		agent.respond(new Exchange("m1", ChatScope.member(ANN.getId()), ANN, "sorry, what time is it?"));
+
+		assertEquals("angry", standing.stanceOf(ANN).getBand(), standing.stanceOf(ANN).toString());
+	}
+
+	@Test
+	void anApologyToSomebodyElse_IsNone() {
+		ChatScope scope = ChatScope.member(ANN.getId());
+		regards.put(ANN.getId(), new Regard(-20, Instant.now(), null));
+		transcript.record(scope, Utterance.member(BOB, "Wow, thanks Ann, I worked on that for a week.", Instant.now()));
+
+		agent.respond(new Exchange("m1", scope, ANN, "sorry Bob, that was mean"));
+
+		assertEquals("angry", standing.stanceOf(ANN).getBand(), standing.stanceOf(ANN).toString());
 	}
 
 	@Test

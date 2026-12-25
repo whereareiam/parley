@@ -37,6 +37,8 @@ The first argument of `ImpressionJudges.of` is what the chat calls the agent. Th
 2. **Is it an apology?** Only asked while there is a grudge an apology can end, which it then ends.
 3. **Is it kind to the agent?** It raises the points.
 
+The judges only read who wrote each line, so every question says that the agent answers the last message, and that it is said to the agent unless it names or answers somebody else. That way a bare "sorry" counts, and one to another member does not. "Sorry" that only opens a question or a correction is neither an apology nor kind.
+
 An ordinary message moves nothing. Otherwise the change is `maxDelta` times the judge's probability, at least 1: the surer the judge, the more the message counts. The settings of each listen judge say from which probability an answer is a yes, and how many earlier lines it reads. To ask other questions, build the `ImpressionJudges` from three listen judges of your own.
 
 That is one to three small requests before an answer. Their tokens are part of `Reply.getUsage()`. Each judgement is logged with its probability. When a judge cannot answer, the points stay as they are and the agent answers all the same.
