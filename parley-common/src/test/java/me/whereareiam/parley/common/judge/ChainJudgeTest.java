@@ -58,6 +58,31 @@ class ChainJudgeTest {
 	}
 
 	@Test
+	void aWordInBold_IsRead() {
+		model.says("**Yes**");
+		model.says("**No**");
+
+		assertEquals(1, judge.estimate("Ann: hey yui", "Is it meant for Yui?").getProbability());
+		assertEquals(0, judge.estimate("Ann: hi Bob", "Is it meant for Yui?").getProbability());
+	}
+
+	@Test
+	void theAnswerAfterTheReasoning_Counts() {
+		model.says("No other name is in it, so it is said to Yui.\n\nAnswer: yes");
+		model.says("Yes, it says hey, but to Bob.\n\nAnswer: no");
+
+		assertEquals(1, judge.estimate("Ann: hey", "Is it meant for Yui?").getProbability());
+		assertEquals(0, judge.estimate("Ann: hey Bob", "Is it meant for Yui?").getProbability());
+	}
+
+	@Test
+	void reasoningWithoutAnAnswer_Fails() {
+		model.says("No other name is in it, so it could be said to Yui.");
+
+		assertThrows(JudgeFailedException.class, () -> judge.estimate("Ann: hi", "?"));
+	}
+
+	@Test
 	void anAnswerThatIsNeitherYesNorNo_Fails() {
 		model.says("Maybe");
 

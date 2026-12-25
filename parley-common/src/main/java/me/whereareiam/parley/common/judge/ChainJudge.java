@@ -11,20 +11,21 @@ import me.whereareiam.parley.model.answer.Usage;
 import me.whereareiam.parley.model.judge.Estimate;
 import org.jetbrains.annotations.NotNull;
 
-import java.util.Locale;
 import java.util.Objects;
 
 /**
  * A judge over a chain, for a host without a judging provider: it asks the chain's models the question with a short
- * prompt and reads their yes as certain and their no as certain not.
+ * prompt, lets them weigh it in a sentence, and reads their yes as certain and their no as certain not.
  */
 @RequiredArgsConstructor
 public final class ChainJudge implements Judge {
 	/**
-	 * What the models are told before the chat and the question.
+	 * What the models are told before the chat and the question. They weigh it in words first, since a small model that does
+	 * not think guesses when it may only say yes or no.
 	 */
 	static final String INSTRUCTIONS = "You judge a chat from its last lines, which start with the name of who wrote them. "
-			+ "Answer the question about it with one word: yes or no.";
+			+ "First weigh the question about it in one short sentence. Then write the answer that follows from it on a line of its "
+			+ "own: \"Answer: yes\" or \"Answer: no\".";
 
 	private final @NotNull ProviderChain chain;
 
@@ -35,12 +36,10 @@ public final class ChainJudge implements Judge {
 				.build();
 		ProviderChain.Answer answer = chain.answer(request);
 		String said = Objects.requireNonNullElse(answer.getResponse().aiMessage().text(), "").strip();
-		String word = said.toLowerCase(Locale.ROOT);
 		Usage usage = answer.getUsage();
 
-		if (word.startsWith("yes")) return new Estimate(1, usage);
-		if (word.startsWith("no")) return new Estimate(0, usage);
-
-		throw new JudgeFailedException(answer.getModel().toString(), "it answered neither yes nor no: " + said);
+		return Verdict.of(said)
+				.map(verdict -> new Estimate(verdict.getProbability(), usage))
+				.orElseThrow(() -> new JudgeFailedException(answer.getModel().toString(), "it answered neither yes nor no: " + said));
 	}
 }
