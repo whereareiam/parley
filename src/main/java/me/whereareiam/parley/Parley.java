@@ -15,6 +15,7 @@ import me.whereareiam.parley.model.AgentSettings;
 import me.whereareiam.parley.model.ParleySettings;
 import me.whereareiam.parley.model.judge.JudgeSettings;
 import me.whereareiam.parley.model.judge.ListenSettings;
+import me.whereareiam.parley.model.provider.ChainModel;
 import me.whereareiam.parley.model.provider.ChainSettings;
 import me.whereareiam.parley.model.provider.ModelReference;
 import me.whereareiam.parley.model.provider.ProviderSettings;
@@ -47,7 +48,8 @@ public final class Parley {
 	 * @param clock     the clock failures and the age of an agent's history are timed by
 	 * @return the door
 	 * @throws IllegalArgumentException when a chain or judge names an unknown provider or chain, or a provider an unknown
-	 *                                  protocol or one that does not offer what is asked of it
+	 *                                  protocol or one that does not offer what is asked of it, such as
+	 *                                  a model's thinking
 	 */
 	public static @NotNull Parley of(@NotNull ParleySettings settings, @NotNull List<ProviderProtocol> protocols, @NotNull Clock clock) {
 		Links links = new Links(byName(settings.getProviders(), ProviderSettings::getName), byName(protocols, ProviderProtocol::name));
@@ -118,8 +120,8 @@ public final class Parley {
 	private record Links(Map<String, ProviderSettings> providers, Map<String, ProviderProtocol> protocols) {
 		List<ProviderChain.Link> of(ChainSettings chain) {
 			List<ProviderChain.Link> links = new ArrayList<>();
-			for (ModelReference reference : chain.getModels())
-				links.add(link(chain.getName(), reference));
+			for (ChainModel model : chain.getModels())
+				links.add(link(chain.getName(), model));
 
 			return links;
 		}
@@ -136,17 +138,18 @@ public final class Parley {
 			return protocol.judge(provider, reference.getModel());
 		}
 
-		private ProviderChain.Link link(String chain, ModelReference reference) {
+		private ProviderChain.Link link(String chain, ChainModel link) {
+			ModelReference reference = link.getReference();
 			ProviderSettings provider = provider("chain", chain, reference);
 			if (!(protocol(provider) instanceof ChatProtocol protocol))
 				throw new IllegalArgumentException("The chain '" + chain + "' names the provider '" + provider.getName()
 						+ "', whose protocol '" + provider.getProtocol() + "' has no chat models");
 
-			ChatModel model = protocol.model(provider, reference.getModel());
+			ChatModel model = protocol.model(provider, reference.getModel(), link.getThinking());
 			List<String> markers = new ArrayList<>(protocol.balanceMarkers());
 			markers.addAll(provider.getBalanceMarkers());
 
-			return new ProviderChain.Link(reference, model, markers, protocol, protocol.reserved(provider));
+			return new ProviderChain.Link(reference, model, markers, protocol, protocol.reserved(link.getThinking()));
 		}
 
 		private ProviderSettings provider(String kind, String name, ModelReference reference) {

@@ -18,7 +18,7 @@ public class ChainSettings {
 	/**
 	 * The models, first asked first.
 	 */
-	@NotNull List<ModelReference> models;
+	@NotNull List<ChainModel> models;
 
 	/**
 	 * Creates a chain's settings.
@@ -26,7 +26,7 @@ public class ChainSettings {
 	 * @param name   the chain's name
 	 * @param models the models, first asked first
 	 */
-	public ChainSettings(@NotNull String name, @NotNull List<ModelReference> models) {
+	public ChainSettings(@NotNull String name, @NotNull List<ChainModel> models) {
 		this.name = name;
 		this.models = List.copyOf(models);
 	}

@@ -7,6 +7,8 @@ import dev.langchain4j.model.openai.OpenAiTokenUsage;
 import me.whereareiam.parley.ChatProtocol;
 import me.whereareiam.parley.model.answer.Usage;
 import me.whereareiam.parley.model.provider.ProviderSettings;
+import me.whereareiam.parley.model.provider.Thinking;
+import me.whereareiam.parley.type.Effort;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.List;
@@ -22,7 +24,11 @@ public final class OpenAiProtocol implements ChatProtocol {
 	}
 
 	@Override
-	public @NotNull ChatModel model(@NotNull ProviderSettings provider, @NotNull String model) {
+	public @NotNull ChatModel model(@NotNull ProviderSettings provider, @NotNull String model, @NotNull Thinking thinking) {
+		if (thinking.getEffort() != Effort.MODEL_DEFAULT)
+			throw new IllegalArgumentException("The model '" + provider.getName() + "/" + model + "' is told to think "
+					+ thinking.getEffort() + ", but the protocol 'openai' leaves thinking to the model");
+
 		OpenAiChatModel.OpenAiChatModelBuilder builder = OpenAiChatModel.builder()
 				.apiKey(provider.getKey())
 				.modelName(model)

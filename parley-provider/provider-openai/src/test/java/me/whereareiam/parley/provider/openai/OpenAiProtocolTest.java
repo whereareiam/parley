@@ -6,10 +6,12 @@ import dev.langchain4j.model.openai.OpenAiChatModel;
 import dev.langchain4j.model.openai.OpenAiTokenUsage;
 import me.whereareiam.parley.model.answer.Usage;
 import me.whereareiam.parley.model.provider.ProviderSettings;
+import me.whereareiam.parley.model.provider.Thinking;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class OpenAiProtocolTest {
@@ -24,7 +26,17 @@ class OpenAiProtocolTest {
 				.key("test-key")
 				.build();
 
-		assertInstanceOf(OpenAiChatModel.class, provider.model(settings, "some-model"));
+		assertInstanceOf(OpenAiChatModel.class, provider.model(settings, "some-model", Thinking.modelDefault()));
+	}
+
+	@Test
+	void aThinkingItCannotSet_IsRefusedByTheModelsName() {
+		ProviderSettings settings = ProviderSettings.builder().name("main").protocol(provider.name()).key("k").build();
+
+		IllegalArgumentException refused = assertThrows(IllegalArgumentException.class,
+				() -> provider.model(settings, "some-model", Thinking.off()));
+
+		assertTrue(refused.getMessage().contains("'main/some-model'"), refused.getMessage());
 	}
 
 	@Test

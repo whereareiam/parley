@@ -18,7 +18,7 @@ When changing behavior:
 
 ### Module Map
 
-- `parley-api`: `Agent`, `Transcript`, `AgentFeature`, `ProviderProtocol` with `ChatProtocol`; `judge` (`Judge`, `JudgeProtocol`, `ListenJudge`); `model` (`AgentSettings`, `ParleySettings`), `model/chat` (`ChatScope`, `Speaker`, `Utterance`, `Exchange`, `Attachment`), `model/answer` (`Reply`, `ToolUse`, `Usage`), `model/feature` (`Contribution`, `Tool` with its builder, `Tool.Arguments`), `model/provider` (`ProviderSettings`, `ModelReference`, `ChainSettings`, `HealthSettings`, `Failure`), `model/judge` (`JudgeSettings`, `ListenSettings`, `Estimate`, `Judgement`); `type` (`ScopeKind`, `FailureKind`); `exception` (`ParleyException`, `ChainExhaustedException`, `RefusedRequestException`, `JudgeFailedException`, `ToolArgumentException`).
+- `parley-api`: `Agent`, `Transcript`, `AgentFeature`, `ProviderProtocol` with `ChatProtocol`; `judge` (`Judge`, `JudgeProtocol`, `ListenJudge`); `model` (`AgentSettings`, `ParleySettings`), `model/chat` (`ChatScope`, `Speaker`, `Utterance`, `Exchange`, `Attachment`), `model/answer` (`Reply`, `ToolUse`, `Usage`), `model/feature` (`Contribution`, `Tool` with its builder, `Tool.Arguments`), `model/provider` (`ProviderSettings`, `ModelReference`, `ChainSettings`, `ChainModel`, `Thinking`, `HealthSettings`, `Failure`), `model/judge` (`JudgeSettings`, `ListenSettings`, `Estimate`, `Judgement`); `type` (`ScopeKind`, `FailureKind`, `Effort`); `exception` (`ParleyException`, `ChainExhaustedException`, `RefusedRequestException`, `JudgeFailedException`, `ToolArgumentException`).
 - root `src/` (artifact `parley`): `Parley`, the door, the one module a host names; it alone depends on `parley-common`.
 - `parley-common`: the standard implementation, `chain` (`ProviderChain`, `Health`, `FailureReading`), `agent` (`ChatAgent`, `Conversation`, `Toolbox`, `JsonArguments`), `judge` (`ChainJudge`, `ChatListenJudge`).
 - `parley-provider/provider-anthropic`, `provider-openai`: one chat protocol each, on LangChain4j's clients; `provider-typesafe`: TypeSafe's judging protocol (`TypeSafeProtocol`, `SystemOneJudge`), its own small HTTP client, since its API is not OpenAI's.
@@ -29,7 +29,7 @@ When changing behavior:
 - `parley-feature/feature-trigger`: `trigger-api` (`Heard`), `trigger-conditia` (`WordsCondition`, `PatternCondition`, `MentionCondition`, `ReplyCondition`, `QuietCondition`, `TriggerParts`, `TriggerTypes`; Conditia is `compileOnly`, the host brings it).
 - `parley-feature/feature-knowledge`: `knowledge-api` (`Sandbox`, `KnowledgeSource`), `knowledge-sandbox` (`FolderSandbox`, `SandboxFeature`, `Pruning`, the tools), `knowledge-source/source-git` (`GitSource`), `knowledge-source/source-files` (`FilesSource`).
 - `parley-testing`: `ScriptedModel`, `ScriptedProtocol`, `MemoryTranscript`, `TestArguments`.
-- `parley-live`: the live suite (`FailoverTest`, `HistoryTest`, `StandingTest`, `KnowledgeTest`, `MemoryTest`, `ClockTest`), tests only, never published, run by `liveTest`.
+- `parley-live`: the live suite (`FailoverTest`, `HistoryTest`, `StandingTest`, `KnowledgeTest`, `MemoryTest`, `ClockTest`, `ThinkingTest`), tests only, never published, run by `liveTest`.
 - `build-logic/`: `module-java` (group `me.whereareiam.parley`, Java 21, Lombok, JetBrains annotations, JUnit, publication), `module-api`, `module-compilation` (what every module shares), `module-suite` (the live suite's `liveTest`), `packaging-publication`.
 - `docs/content/`: guides for hosts and contributors.
 

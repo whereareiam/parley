@@ -18,7 +18,7 @@ The build uses a Java 21 toolchain and downloads one when the machine has none.
 PARLEY_LIVE_KEY_FILE=/path/to/key ./gradlew :parley-live:liveTest
 ```
 
-The file holds a Claude API key and nothing else; keep it outside the repository. `PARLEY_LIVE_MODEL` picks the model, Claude Haiku 5.5 when not given. A model answers in its own words, so the tests check what an answer must hold (the secret word, no made-up address, points below zero), not its wording.
+The file holds a Claude API key and nothing else; keep it outside the repository. `PARLEY_LIVE_MODEL` picks the model, Claude Haiku 5.5 when not given, and `PARLEY_LIVE_EFFORT` how far it thinks (an `Effort`), `OFF` when not given; a model that always thinks needs one. A model answers in its own words, so the tests check what an answer must hold (the secret word, no made-up address, points below zero), not its wording.
 
 ## Modules
 

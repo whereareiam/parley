@@ -5,6 +5,7 @@ import dev.langchain4j.model.chat.response.ChatResponse;
 import me.whereareiam.parley.ChatProtocol;
 import me.whereareiam.parley.model.answer.Usage;
 import me.whereareiam.parley.model.provider.ProviderSettings;
+import me.whereareiam.parley.model.provider.Thinking;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.List;
@@ -34,7 +35,7 @@ public final class ScriptedProtocol implements ChatProtocol {
 	}
 
 	@Override
-	public @NotNull ChatModel model(@NotNull ProviderSettings provider, @NotNull String model) {
+	public @NotNull ChatModel model(@NotNull ProviderSettings provider, @NotNull String model, @NotNull Thinking thinking) {
 		return model(provider.getName(), model);
 	}
 
@@ -46,5 +47,13 @@ public final class ScriptedProtocol implements ChatProtocol {
 	@Override
 	public @NotNull Usage usage(@NotNull ChatResponse response) {
 		return response.tokenUsage() instanceof ScriptedTokens tokens ? tokens.getUsage() : ChatProtocol.super.usage(response);
+	}
+
+	/**
+	 * The thinking's room, so a test sees it in the most tokens of a request.
+	 */
+	@Override
+	public int reserved(@NotNull Thinking thinking) {
+		return thinking.getRoom();
 	}
 }

@@ -11,11 +11,15 @@ import me.whereareiam.parley.model.AgentSettings;
 import me.whereareiam.parley.model.ParleySettings;
 import me.whereareiam.parley.model.judge.JudgeSettings;
 import me.whereareiam.parley.model.judge.ListenSettings;
+import me.whereareiam.parley.model.provider.ChainModel;
 import me.whereareiam.parley.model.provider.ChainSettings;
 import me.whereareiam.parley.model.provider.HealthSettings;
 import me.whereareiam.parley.model.provider.ModelReference;
 import me.whereareiam.parley.model.provider.ProviderSettings;
+import me.whereareiam.parley.model.provider.Thinking;
 import me.whereareiam.parley.provider.anthropic.AnthropicProtocol;
+import me.whereareiam.parley.testing.MemoryTranscript;
+import me.whereareiam.parley.type.Effort;
 import org.jetbrains.annotations.NotNull;
 
 import java.io.IOException;
@@ -29,19 +33,25 @@ import java.util.Objects;
 /**
  * The live suite's Parley: a chain whose first provider has a key the Claude API refuses and whose second is real,
  * read from the file {@code PARLEY_LIVE_KEY_FILE} names. The model is {@code PARLEY_LIVE_MODEL}, Claude Haiku 5.5
- * when not given. The key is never printed.
+ * when not given, and it thinks as {@code PARLEY_LIVE_EFFORT} says, not at all when not given. The key is never printed.
  */
 @NoArgsConstructor(access = AccessLevel.PRIVATE)
-final class LiveParley {
+public final class LiveParley {
 	/**
 	 * The model the suite asks.
 	 */
 	static final String MODEL = Objects.requireNonNullElse(System.getenv("PARLEY_LIVE_MODEL"), "claude-haiku-5-5");
 
 	/**
+	 * How far it thinks.
+	 */
+	private static final Thinking THINKING = Thinking.of(
+			Effort.valueOf(Objects.requireNonNullElse(System.getenv("PARLEY_LIVE_EFFORT"), "OFF")));
+
+	/**
 	 * The chain's real model.
 	 */
-	static final ModelReference REAL = new ModelReference("claude", MODEL);
+	public static final ModelReference REAL = new ModelReference("claude", MODEL);
 
 	/**
 	 * Builds an agent of the live chain.
@@ -51,8 +61,24 @@ final class LiveParley {
 	 * @param features     what it has besides its chain
 	 * @return the agent
 	 */
-	static @NotNull Agent agent(@NotNull String instructions, @NotNull Transcript transcript, @NotNull List<AgentFeature> features) {
+	public static @NotNull Agent agent(@NotNull String instructions, @NotNull Transcript transcript, @NotNull List<AgentFeature> features) {
 		return parley().agent(AgentSettings.builder().name("Yui").chain("live").instructions(instructions).build(), transcript, features);
+	}
+
+	/**
+	 * Builds an agent of one model alone, whose answers are short.
+	 *
+	 * @param model        the model, and how far it thinks
+	 * @param maxReply     the most tokens of an answer, its thinking aside
+	 * @param instructions who it is and how it answers
+	 * @param features     what it has besides its chain
+	 * @return the agent
+	 */
+	public static @NotNull Agent agent(@NotNull ChainModel model, int maxReply, @NotNull String instructions,
+			@NotNull List<AgentFeature> features) {
+		AgentSettings settings = AgentSettings.builder().name("Yui").chain("live").instructions(instructions).maxReply(maxReply).build();
+
+		return parley(List.of(model)).agent(settings, new MemoryTranscript(), features);
 	}
 
 	/**
@@ -69,10 +95,14 @@ final class LiveParley {
 	}
 
 	private static Parley parley() {
+		return parley(List.of(new ChainModel(new ModelReference("refused", MODEL), THINKING), new ChainModel(REAL, THINKING)));
+	}
+
+	private static Parley parley(List<ChainModel> models) {
 		ParleySettings settings = new ParleySettings(
 				List.of(ProviderSettings.builder().name("refused").protocol("anthropic").key("sk-ant-refused").maxTokens(2048).build(),
 						ProviderSettings.builder().name("claude").protocol("anthropic").key(key()).maxTokens(2048).build()),
-				List.of(new ChainSettings("live", List.of(new ModelReference("refused", MODEL), REAL))),
+				List.of(new ChainSettings("live", models)),
 				List.of(JudgeSettings.chain("live", "live")),
 				HealthSettings.defaults());
 

@@ -1,6 +1,7 @@
 package me.whereareiam.parley;
 
 import com.sun.net.httpserver.HttpServer;
+import dev.langchain4j.model.chat.request.ChatRequest;
 import me.whereareiam.parley.judge.Judge;
 import me.whereareiam.parley.judge.JudgeProtocol;
 import me.whereareiam.parley.judge.ListenJudge;
@@ -14,13 +15,16 @@ import me.whereareiam.parley.model.judge.Estimate;
 import me.whereareiam.parley.model.judge.JudgeSettings;
 import me.whereareiam.parley.model.judge.Judgement;
 import me.whereareiam.parley.model.judge.ListenSettings;
+import me.whereareiam.parley.model.provider.ChainModel;
 import me.whereareiam.parley.model.provider.ChainSettings;
 import me.whereareiam.parley.model.provider.HealthSettings;
 import me.whereareiam.parley.model.provider.ModelReference;
 import me.whereareiam.parley.model.provider.ProviderSettings;
+import me.whereareiam.parley.model.provider.Thinking;
 import me.whereareiam.parley.provider.anthropic.AnthropicProtocol;
 import me.whereareiam.parley.testing.MemoryTranscript;
 import me.whereareiam.parley.testing.ScriptedProtocol;
+import me.whereareiam.parley.type.Effort;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 
@@ -90,7 +94,8 @@ class ParleyTest {
 	void anAgent_AsksTheModelsOfItsChainInOrder() {
 		scripted.model("claude", "opus").fails(402, "payment required");
 		scripted.model("willow", "glm").says("hi");
-		Parley parley = parley(List.of(new ChainSettings("smart", List.of(ModelReference.parse("claude/opus"), WILLOW_GLM))), List.of());
+		Parley parley = parley(List.of(new ChainSettings("smart", 
+				List.of(ChainModel.parse("claude/opus"), ChainModel.parse("willow/glm")))), List.of());
 
 		AgentSettings settings = AgentSettings.builder().name("Yui").chain("smart").instructions("You are Yui.").build();
 		Agent agent = parley.agent(settings, new MemoryTranscript(), List.of());
@@ -99,16 +104,29 @@ class ParleyTest {
 	}
 
 	@Test
+	void aModel_GetsRoomForItsThinkingOnlyInTheChainThatLetsItThink() {
+		scripted.model("willow", "glm").says("hi").says("hi");
+		Parley parley = parley(List.of(new ChainSettings("smart", List.of(ChainModel.parse("willow/glm", Thinking.of(Effort.LOW, 1024)))),
+				new ChainSettings("cheap", List.of(ChainModel.parse("willow/glm", Thinking.off())))), List.of());
+
+		for (String chain : List.of("smart", "cheap"))
+			parley.agent(AgentSettings.builder().name("Yui").chain(chain).instructions("").maxReply(400).build(), new MemoryTranscript(),
+					List.of()).respond(HEY);
+
+		assertEquals(List.of(1424, 400), scripted.model("willow", "glm").requests().stream().map(ChatRequest::maxOutputTokens).toList());
+	}
+
+	@Test
 	void aChainNamingAnUnknownProvider_StopsTheBuild() {
 		IllegalArgumentException refused = assertThrows(IllegalArgumentException.class,
-				() -> parley(List.of(new ChainSettings("smart", List.of(ModelReference.parse("openai/gpt")))), List.of()));
+				() -> parley(List.of(new ChainSettings("smart", List.of(ChainModel.parse("openai/gpt")))), List.of()));
 
 		assertTrue(refused.getMessage().contains("'openai'"), refused.getMessage());
 	}
 
 	@Test
 	void anAgentOfAnUnknownChain_IsRefused() {
-		Parley parley = parley(List.of(new ChainSettings("smart", List.of(ModelReference.parse("claude/opus")))), List.of());
+		Parley parley = parley(List.of(new ChainSettings("smart", List.of(ChainModel.parse("claude/opus")))), List.of());
 		AgentSettings settings = AgentSettings.builder().name("Yui").chain("cheap").instructions("").build();
 
 		assertThrows(IllegalArgumentException.class, () -> parley.agent(settings, new MemoryTranscript(), List.of()));
@@ -129,7 +147,7 @@ class ParleyTest {
 	@Test
 	void aJudgeOverAChain_AsksItsModelsForYesOrNo() {
 		scripted.model("willow", "glm").says("No.");
-		ChainSettings cheap = new ChainSettings("cheap", List.of(WILLOW_GLM));
+		ChainSettings cheap = new ChainSettings("cheap", List.of(ChainModel.parse("willow/glm")));
 		Parley parley = parley(List.of(cheap), List.of(JudgeSettings.chain("quick", "cheap")));
 
 		assertFalse(listen(parley, "quick", 0.5).judge(HEY).isMeant());
@@ -146,7 +164,7 @@ class ParleyTest {
 
 	@Test
 	void aChainOfAProtocolWithoutChatModels_StopsTheBuild() {
-		List<ChainSettings> chains = List.of(new ChainSettings("smart", List.of(ModelReference.parse("jev/jev-latest"))));
+		List<ChainSettings> chains = List.of(new ChainSettings("smart", List.of(ChainModel.parse("jev/jev-latest"))));
 
 		IllegalArgumentException refused = assertThrows(IllegalArgumentException.class, () -> parley(chains, List.of()));
 
@@ -175,7 +193,7 @@ class ParleyTest {
 
 		ProviderSettings claude = ProviderSettings.builder().name("claude").protocol("anthropic").key("test-key")
 				.url("http://localhost:" + claudeApi.getAddress().getPort() + "/v1").build();
-		ChainSettings smart = new ChainSettings("smart", List.of(ModelReference.parse("claude/opus")));
+		ChainSettings smart = new ChainSettings("smart", List.of(ChainModel.parse("claude/opus")));
 		List<JudgeSettings> judges = List.of(JudgeSettings.chain("quick", "smart"));
 
 		return Parley.of(new ParleySettings(List.of(claude), List.of(smart), judges, HealthSettings.defaults()),

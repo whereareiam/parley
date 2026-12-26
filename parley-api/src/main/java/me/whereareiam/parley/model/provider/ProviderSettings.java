@@ -50,13 +50,6 @@ public class ProviderSettings {
 	int maxTokens = 4096;
 
 	/**
-	 * How many tokens a model may think before it answers, where its protocol lets it, on top of the most tokens of its
-	 * answer; 0, when not given, for no thinking.
-	 */
-	@Builder.Default
-	int thinking = 0;
-
-	/**
 	 * Words in an error's body, in lower case, that mean the balance ran out, besides the protocol's own.
 	 */
 	@Singular

@@ -10,10 +10,10 @@ import lombok.extern.slf4j.Slf4j;
 import me.whereareiam.parley.ChatProtocol;
 import me.whereareiam.parley.exception.ChainExhaustedException;
 import me.whereareiam.parley.exception.RefusedRequestException;
+import me.whereareiam.parley.model.answer.Finish;
 import me.whereareiam.parley.model.answer.Usage;
 import me.whereareiam.parley.model.provider.Failure;
 import me.whereareiam.parley.model.provider.ModelReference;
-import me.whereareiam.parley.type.Ending;
 import me.whereareiam.parley.type.FailureKind;
 import org.jetbrains.annotations.NotNull;
 
@@ -67,7 +67,7 @@ public final class ProviderChain implements ChatModel {
 			try {
 				ChatResponse response = link.getModel().chat(withRoom(request, link.getReserved()));
 				health.recover(link.getReference());
-				return new Answer(response, link.getReference(), link.getProtocol().ending(response), link.getProtocol().usage(response));
+				return link.answered(response);
 			} catch (LangChain4jException exception) {
 				Failure failure = FailureReading.read(exception, link.getBalanceMarkers());
 				if (failure.getKind() == FailureKind.BAD_REQUEST) throw new RefusedRequestException(link.getReference(), failure);
@@ -113,7 +113,7 @@ public final class ProviderChain implements ChatModel {
 		@NotNull List<String> balanceMarkers;
 
 		/**
-		 * The protocol its provider speaks, which reads why the model stopped and what it took from its responses.
+		 * The protocol its provider speaks, which reads how the model's message ended and what it took from its responses.
 		 */
 		@NotNull ChatProtocol protocol;
 
@@ -139,16 +139,22 @@ public final class ProviderChain implements ChatModel {
 			this.protocol = protocol;
 			this.reserved = reserved;
 		}
+
+		private Answer answered(ChatResponse response) {
+			Finish finish = new Finish(protocol.ending(response), protocol.content(response));
+
+			return new Answer(response, reference, finish, protocol.usage(response));
+		}
 	}
 
 	/**
-	 * A chain's answer: the model's response, the model that wrote it, why it stopped, and the tokens it took.
+	 * A chain's answer: the model's response, the model that wrote it, how its message ended, and the tokens it took.
 	 */
 	@Value
 	public static class Answer {
 		@NotNull ChatResponse response;
 		@NotNull ModelReference model;
-		@NotNull Ending ending;
+		@NotNull Finish finish;
 		@NotNull Usage usage;
 	}
 }
