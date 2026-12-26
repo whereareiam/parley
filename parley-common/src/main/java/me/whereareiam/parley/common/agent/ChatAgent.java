@@ -73,7 +73,8 @@ public final class ChatAgent implements Agent {
 	public @NotNull Reply respond(@NotNull Exchange exchange) {
 		Instant asked = clock.instant();
 		List<Contribution> contributions = features.stream().map(feature -> feature.contribute(exchange)).toList();
-		List<ChatMessage> messages = Conversation.messages(settings.getInstructions(), contributions, history(exchange, asked), exchange);
+		List<ChatMessage> messages = Conversation.messages(settings.getInstructions(), contributions, history(exchange, asked), exchange,
+				asked);
 		Toolbox toolbox = new Toolbox(contributions);
 
 		Usage contributed = contributions.stream().map(Contribution::getUsage).reduce(Usage.none(), Usage::plus);

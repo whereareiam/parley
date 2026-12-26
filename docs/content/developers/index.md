@@ -74,6 +74,8 @@ The agent reads its scope's history from the host's `Transcript`: `recent(exchan
 
 How much history the agent sees is set by two settings of `AgentSettings`: `historyLimit`, the most messages, and `historyAge`, how old a message may be. With a `historyAge` of 15 minutes the agent reads the messages of the last 15 minutes before it answers, still at most `historyLimit` of them, so a greeting in a quiet channel is not answered with a topic from hours earlier. The agent leaves the older messages out itself, so a `Transcript` only returns its latest ones. The message being answered is always read. Without a `historyAge` the agent reads the latest `historyLimit` messages, however old.
 
+People often write one thought in several messages: "Fixed it", then "right, Yui?". What the writer of a message wrote right before it is read as one message with it, as long as there is at most a minute between each and nobody else wrote in between, the agent included.
+
 ```java
 AgentSettings.builder().name("Yui").chain("smart").instructions("You are Yui.")
         .historyLimit(30)
