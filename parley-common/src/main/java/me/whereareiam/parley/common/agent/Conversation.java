@@ -13,12 +13,16 @@ import me.whereareiam.parley.model.chat.Utterance;
 import me.whereareiam.parley.model.feature.Contribution;
 import org.jetbrains.annotations.NotNull;
 
+import java.time.Duration;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 
 /**
  * The messages a model reads for one answer: the instructions, the scope's history with each speaker named, and the
- * message being answered, told apart from those of other people in the same turn.
+ * message being answered, told apart from those of other people in the same turn. People often write one thought in several
+ * messages, so what its writer wrote right before it, with nobody in between, is read as one message with it: on its own,
+ * "right, Yui?" is taken for a call.
  */
 @NoArgsConstructor(access = AccessLevel.PRIVATE)
 final class Conversation {
@@ -37,11 +41,16 @@ final class Conversation {
 			+ "writers, unless the last message asks you to.";
 
 	/**
-	 * Stands before each message people wrote since the agent last spoke. Providers join those and the message being answered
-	 * into one turn, where a model takes the writer of an earlier one for the person it answers, above all when the last
-	 * message says little.
+	 * Stands before each message people wrote since the agent last spoke that is no part of the one being answered. Providers
+	 * join those and the message being answered into one turn, where a model takes the writer of an earlier one for the person
+	 * it answers, above all when the last message says little.
 	 */
 	static final String EARLIER = "[Earlier in the chat] ";
+
+	/**
+	 * The most time between two messages of one thought.
+	 */
+	static final Duration THOUGHT = Duration.ofMinutes(1);
 
 	/**
 	 * Builds the messages.
@@ -50,24 +59,28 @@ final class Conversation {
 	 * @param contributions what its features add, in order
 	 * @param history       the scope's history, oldest first
 	 * @param exchange      the message being answered
+	 * @param asked         when it was asked
 	 * @return the messages, ready to be sent
 	 */
 	static @NotNull List<ChatMessage> messages(@NotNull String instructions, @NotNull List<Contribution> contributions,
-			@NotNull List<Utterance> history, @NotNull Exchange exchange) {
+			@NotNull List<Utterance> history, @NotNull Exchange exchange, @NotNull Instant asked) {
 		List<ChatMessage> messages = new ArrayList<>();
 		messages.add(SystemMessage.from(instructions(instructions, contributions, exchange.getSpeaker())));
 
 		// A model's turn opens with a person's message, so the history's oldest replies of the agent are left out.
 		List<Utterance> opened = history.stream().dropWhile(Utterance::isFromAgent).toList();
 		int turn = lastTurn(opened);
-		for (int index = 0; index < opened.size(); index++) {
+		int thought = lastThought(opened, exchange.getSpeaker(), asked);
+		for (int index = 0; index < thought; index++) {
 			Utterance utterance = opened.get(index);
 			String spoken = spoken(utterance.getSpeaker(), utterance.getText());
 			if (utterance.isFromAgent()) messages.add(AiMessage.from(utterance.getText()));
 			else messages.add(UserMessage.from(index < turn ? spoken : EARLIER + spoken));
 		}
 
-		messages.add(UserMessage.from(spoken(exchange.getSpeaker(), withAttachments(exchange))));
+		List<String> lines = new ArrayList<>(opened.subList(thought, opened.size()).stream().map(Utterance::getText).toList());
+		lines.add(withAttachments(exchange));
+		messages.add(UserMessage.from(spoken(exchange.getSpeaker(), String.join("\n", lines))));
 
 		return messages;
 	}
@@ -78,6 +91,25 @@ final class Conversation {
 		while (turn > 0 && !history.get(turn - 1).isFromAgent()) turn--;
 
 		return turn;
+	}
+
+	// Where the messages begin that belong to the one being answered: its writer's own right before it, each soon before the
+	// next.
+	private static int lastThought(List<Utterance> history, Speaker answered, Instant asked) {
+		int thought = history.size();
+		Instant next = asked;
+		while (thought > 0 && continues(history.get(thought - 1), answered, next)) {
+			thought--;
+			next = history.get(thought).getAt();
+		}
+
+		return thought;
+	}
+
+	private static boolean continues(Utterance utterance, Speaker answered, Instant next) {
+		if (utterance.isFromAgent() || !utterance.getSpeaker().getId().equals(answered.getId())) return false;
+
+		return !utterance.getAt().isBefore(next.minus(THOUGHT));
 	}
 
 	private static String instructions(String instructions, List<Contribution> contributions, Speaker answered) {

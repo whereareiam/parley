@@ -163,6 +163,51 @@ class ChatAgentTest {
 	}
 
 	@Test
+	void whatTheWriterWroteRightBefore_IsReadAsOneMessageWithTheOneAnswered() {
+		transcript.record(GENERAL, Utterance.member(BOB, "please fix it", NOON.minusSeconds(120)));
+		transcript.record(GENERAL, Utterance.member(ANN, "looking", NOON.minusSeconds(100)));
+		transcript.record(GENERAL, Utterance.member(ANN, "fixed", NOON.minusSeconds(50)));
+		model.says("Yes, well done!");
+
+		agent(List.of(), 6).respond(new Exchange("m1", GENERAL, ANN, "right, Yui?"));
+
+		List<ChatMessage> expected = List.of(earlier("Bob: please fix it"), UserMessage.from("Ann: looking\nfixed\nright, Yui?"));
+		assertEquals(expected, sent());
+	}
+
+	@Test
+	void whatTheWriterWroteLongerBefore_StaysTheChatSoFar() {
+		transcript.record(GENERAL, Utterance.member(ANN, "good night Bob", NOON.minusSeconds(61)));
+		model.says("Heads!");
+
+		agent(List.of(), 6).respond(new Exchange("m1", GENERAL, ANN, "Yui, flip a coin"));
+
+		assertEquals(List.of(earlier("Ann: good night Bob"), UserMessage.from("Ann: Yui, flip a coin")), sent());
+	}
+
+	@Test
+	void whatTheWriterWroteBeforeSomebodyElse_StaysTheChatSoFar() {
+		transcript.record(GENERAL, Utterance.member(ANN, "fixed", NOON));
+		transcript.record(GENERAL, Utterance.member(BOB, "yo", NOON));
+		model.says("Hi!");
+
+		agent(List.of(), 6).respond(new Exchange("m1", GENERAL, ANN, "Yui"));
+
+		assertEquals(List.of(earlier("Ann: fixed"), earlier("Bob: yo"), UserMessage.from("Ann: Yui")), sent());
+	}
+
+	@Test
+	void whatTheAgentAlreadyAnswered_IsNotReadAgainWithTheNextMessage() {
+		transcript.record(GENERAL, Utterance.member(ANN, "fixed", NOON));
+		transcript.record(GENERAL, Utterance.agent(YUI, "Well done!", NOON));
+		model.says("Yes!");
+
+		agent(List.of(), 6).respond(new Exchange("m1", GENERAL, ANN, "right?"));
+
+		assertEquals(List.of(UserMessage.from("Ann: fixed"), AiMessage.from("Well done!"), UserMessage.from("Ann: right?")), sent());
+	}
+
+	@Test
 	void theAnswer_IsRecordedInTheTranscriptAfterTheMessage() {
 		model.says("Hello");
 
@@ -317,6 +362,13 @@ class ChatAgentTest {
 
 		assertEquals(UserMessage.from("Ann: it crashes\n\n[Attached file latest.log]\nMissing mod: sodium"),
 				model.requests().getFirst().messages().getLast());
+	}
+
+	// What the model read after its instructions.
+	private List<ChatMessage> sent() {
+		List<ChatMessage> messages = model.requests().getFirst().messages();
+
+		return messages.subList(1, messages.size());
 	}
 
 	private static UserMessage earlier(String line) {

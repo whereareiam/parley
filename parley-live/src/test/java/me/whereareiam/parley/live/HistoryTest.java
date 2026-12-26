@@ -32,4 +32,17 @@ class HistoryTest {
 		String lower = reply.toLowerCase(Locale.ROOT);
 		assertTrue(lower.contains("castle") && lower.contains("snow"), reply);
 	}
+
+	@Test
+	void anAgent_ReadsAThoughtWrittenInTwoMessages() {
+		MemoryTranscript transcript = new MemoryTranscript();
+		Speaker ann = new Speaker("1", "Ann");
+		transcript.record(GENERAL, Utterance.member(ann, "I passed my driving test today", Instant.now()));
+		Agent agent = LiveParley.agent("You are Yui, a friendly Discord bot. Answer in one or two sentences.", transcript, List.of());
+
+		String reply = agent.respond(new Exchange("2", GENERAL, ann, "cool, right Yui?")).getText();
+
+		String lower = reply.toLowerCase(Locale.ROOT);
+		assertTrue(lower.contains("driv") || lower.contains("congrat") || lower.contains("road") || lower.contains("test"), reply);
+	}
 }
