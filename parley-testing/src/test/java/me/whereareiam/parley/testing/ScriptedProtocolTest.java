@@ -4,6 +4,7 @@ import dev.langchain4j.data.message.UserMessage;
 import dev.langchain4j.model.chat.request.ChatRequest;
 import me.whereareiam.parley.model.answer.Usage;
 import me.whereareiam.parley.model.provider.ProviderSettings;
+import me.whereareiam.parley.model.provider.Thinking;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -15,7 +16,8 @@ class ScriptedProtocolTest {
 		ScriptedProtocol provider = new ScriptedProtocol();
 		ScriptedModel opus = provider.model("claude", "opus");
 
-		assertSame(opus, provider.model(ProviderSettings.builder().name("claude").protocol("scripted").key("k").build(), "opus"));
+		assertSame(opus, provider.model(ProviderSettings.builder().name("claude").protocol("scripted").key("k").build(), "opus",
+				Thinking.modelDefault()));
 	}
 
 	@Test

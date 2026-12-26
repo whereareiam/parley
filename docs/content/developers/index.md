@@ -49,8 +49,8 @@ ParleySettings settings = new ParleySettings(
                 ProviderSettings.builder().name("willow").protocol("openai").url("https://api.hiwillow.tech/v1")
                         .key(System.getenv("WILLOW_KEY")).build()),
         List.of(new ChainSettings("smart", List.of(
-                ModelReference.parse("claude/claude-opus-5-5"),
-                ModelReference.parse("willow/gpt-6.2-sol")))),
+                ChainModel.parse("claude/claude-opus-5-6"),
+                ChainModel.parse("willow/gpt-6.2-sol")))),
         List.of(),
         HealthSettings.defaults());
 

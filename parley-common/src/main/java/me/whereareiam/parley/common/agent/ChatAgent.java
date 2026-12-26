@@ -29,13 +29,9 @@ import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
-import java.util.EnumSet;
 import java.util.List;
-import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
-import java.util.function.Predicate;
-import java.util.stream.Collectors;
 
 /**
  * The standard agent: it asks each feature what it adds, reads its scope's history no older than its history age,
@@ -49,14 +45,6 @@ public final class ChatAgent implements Agent {
 	 * Asked of a model that ended with nothing but its thinking, once.
 	 */
 	static final String FINISH = "Now write your answer to the last message.";
-
-	/**
-	 * How each kind of content shows in a model's message.
-	 */
-	private static final Map<ContentKind, Predicate<AiMessage>> CONTENT = Map.of(
-			ContentKind.TEXT, message -> message.text() != null && !message.text().isBlank(),
-			ContentKind.THINKING, message -> message.thinking() != null && !message.thinking().isBlank(),
-			ContentKind.TOOL_CALLS, AiMessage::hasToolExecutionRequests);
 
 	private final @NotNull AgentSettings settings;
 	private final @NotNull ProviderChain chain;
@@ -108,7 +96,7 @@ public final class ChatAgent implements Agent {
 			ProviderChain.Answer answer = chain.answer(request(messages, toolbox, last));
 			AiMessage message = answer.getResponse().aiMessage();
 			usage = usage.plus(answer.getUsage());
-			Finish finish = new Finish(answer.getEnding(), content(message));
+			Finish finish = answer.getFinish();
 
 			if (!asked && thoughtOnly(finish)) {
 				asked = true;
@@ -126,14 +114,6 @@ public final class ChatAgent implements Agent {
 				messages.add(ToolExecutionResultMessage.from(call, use.getResult()));
 			}
 		}
-	}
-
-	// What the model's message held.
-	private static Set<ContentKind> content(AiMessage message) {
-		return CONTENT.entrySet().stream()
-				.filter(kind -> kind.getValue().test(message))
-				.map(Map.Entry::getKey)
-				.collect(Collectors.toCollection(() -> EnumSet.noneOf(ContentKind.class)));
 	}
 
 	// A model that finished having only thought, without a word of its answer.

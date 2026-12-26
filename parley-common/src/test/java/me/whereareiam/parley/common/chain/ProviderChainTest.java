@@ -70,7 +70,7 @@ class ProviderChainTest {
 		ProviderChain.Answer answer = thinking.answer(limited);
 
 		assertEquals(1424, thinker.requests().getFirst().maxOutputTokens());
-		assertEquals(Ending.ANSWERED, answer.getEnding());
+		assertEquals(Ending.ANSWERED, answer.getFinish().getEnding());
 	}
 
 	@Test

@@ -5,11 +5,17 @@ import dev.langchain4j.model.chat.response.ChatResponse;
 import dev.langchain4j.model.output.TokenUsage;
 import me.whereareiam.parley.model.answer.Usage;
 import me.whereareiam.parley.model.provider.ProviderSettings;
+import me.whereareiam.parley.model.provider.Thinking;
+import me.whereareiam.parley.type.ContentKind;
 import me.whereareiam.parley.type.Ending;
 import org.jetbrains.annotations.NotNull;
 
+import java.util.Arrays;
+import java.util.EnumSet;
 import java.util.List;
 import java.util.Objects;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 /**
  * The protocol of an API with chat models, such as the Claude API's or OpenAI's, which resellers speak too: it builds
@@ -22,9 +28,11 @@ public interface ChatProtocol extends ProviderProtocol {
 	 *
 	 * @param provider the provider's settings
 	 * @param model    the model's id at the provider
+	 * @param thinking how far the model thinks before it answers
 	 * @return the chat model
+	 * @throws IllegalArgumentException when the protocol cannot set the thinking asked for
 	 */
-	@NotNull ChatModel model(@NotNull ProviderSettings provider, @NotNull String model);
+	@NotNull ChatModel model(@NotNull ProviderSettings provider, @NotNull String model, @NotNull Thinking thinking);
 
 	/**
 	 * Words in an error's body that mean the provider's balance or tokens ran out, in lower case. A provider's own
@@ -70,13 +78,26 @@ public interface ChatProtocol extends ProviderProtocol {
 	}
 
 	/**
-	 * How many tokens a model of the provider writes beside its answer, such as its thinking, which the most tokens of a
-	 * request must leave room for, as the answer's own most stays its own.
+	 * What a model's message held, read from its response: its words, its thinking and its tool calls, unless the protocol
+	 * reads its API's own response, which may tell of thinking whose text it leaves out.
 	 *
-	 * @param provider the provider's settings
+	 * @param response the model's response
+	 * @return the kinds of content; empty for an empty message
+	 */
+	default @NotNull Set<ContentKind> content(@NotNull ChatResponse response) {
+		return Arrays.stream(ContentKind.values())
+				.filter(kind -> kind.isIn(response.aiMessage()))
+				.collect(Collectors.toCollection(() -> EnumSet.noneOf(ContentKind.class)));
+	}
+
+	/**
+	 * How many tokens a model writes beside its answer when it thinks so far, which the most tokens of a request must leave
+	 * room for, as the answer's own most stays its own.
+	 *
+	 * @param thinking how far the model thinks before it answers
 	 * @return the tokens; none by default
 	 */
-	default int reserved(@NotNull ProviderSettings provider) {
+	default int reserved(@NotNull Thinking thinking) {
 		return 0;
 	}
 }

@@ -1,6 +1,7 @@
-package me.whereareiam.parley.live;
+package me.whereareiam.parley.live.chain;
 
 import me.whereareiam.parley.Agent;
+import me.whereareiam.parley.live.LiveParley;
 import me.whereareiam.parley.model.answer.Reply;
 import me.whereareiam.parley.model.chat.ChatScope;
 import me.whereareiam.parley.model.chat.Exchange;

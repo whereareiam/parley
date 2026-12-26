@@ -19,8 +19,8 @@ ParleySettings settings = new ParleySettings(
         List.of(
                 ProviderSettings.builder().name("claude").protocol("anthropic").key(System.getenv("CLAUDE_KEY")).build(),
                 ProviderSettings.builder().name("typesafe").protocol("typesafe").key(System.getenv("JEV_KEY")).build()),
-        List.of(new ChainSettings("smart", List.of(ModelReference.parse("claude/claude-opus-5-5"))),
-                new ChainSettings("cheap", List.of(ModelReference.parse("claude/claude-haiku-5-5")))),
+        List.of(new ChainSettings("smart", List.of(ChainModel.parse("claude/claude-opus-5-6"))),
+                new ChainSettings("cheap", List.of(ChainModel.parse("claude/claude-haiku-5-5")))),
         List.of(JudgeSettings.model("jev", ModelReference.parse("typesafe/jev-latest")),
                 JudgeSettings.chain("quick", "cheap")),
         HealthSettings.defaults());

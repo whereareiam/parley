@@ -26,13 +26,16 @@ A tool throws a `ToolArgumentException` for a mistake the model can correct, whi
 
 ## A protocol
 
-A protocol is how a provider's API is reached, named by provider settings. A `ChatProtocol` builds the LangChain4j `ChatModel` of one model of a provider and names the words its errors use for a balance that ran out. It turns its client's own retries off; the chain decides what follows a failure. An API that counts what its cache served overrides `usage`, so those tokens reach `Usage.getCacheRead()` and `getCacheWritten()` and are not counted twice.
+A protocol is how a provider's API is reached, named by provider settings. A `ChatProtocol` builds the LangChain4j `ChatModel` of one model of a provider and names the words its errors use for a balance that ran out. It gives the model the `Thinking` its chain asks for, or throws an `IllegalArgumentException` when the API has no such setting, and returns the tokens to keep free for it from `reserved`. It turns its client's own retries off; the chain decides what follows a failure. An API that counts what its cache served overrides `usage`, so those tokens reach `Usage.getCacheRead()` and `getCacheWritten()` and are not counted twice.
 
 ```java
 public final class GeminiProtocol implements ChatProtocol {
     public String name() { return "gemini"; }
 
-    public ChatModel model(ProviderSettings provider, String model) {
+    public ChatModel model(ProviderSettings provider, String model, Thinking thinking) {
+        if (thinking.getEffort() != Effort.MODEL_DEFAULT)
+            throw new IllegalArgumentException("The protocol 'gemini' leaves thinking to " + model);
+
         return GoogleAiGeminiChatModel.builder().apiKey(provider.getKey()).modelName(model).maxRetries(0).build();
     }
 
