@@ -7,8 +7,11 @@ import me.whereareiam.parley.AgentFeature;
 import me.whereareiam.parley.Parley;
 import me.whereareiam.parley.Transcript;
 import me.whereareiam.parley.feature.standing.points.ImpressionJudges;
+import me.whereareiam.parley.judge.Classifier;
 import me.whereareiam.parley.model.AgentSettings;
 import me.whereareiam.parley.model.ParleySettings;
+import me.whereareiam.parley.model.judge.Category;
+import me.whereareiam.parley.model.judge.ClassifierSettings;
 import me.whereareiam.parley.model.judge.JudgeSettings;
 import me.whereareiam.parley.model.judge.ListenSettings;
 import me.whereareiam.parley.model.provider.ChainModel;
@@ -92,6 +95,17 @@ public final class LiveParley {
 
 		return ImpressionJudges.of("Yui", question -> parley.listenJudge(
 				ListenSettings.builder().judge("live").question(question).build(), transcript));
+	}
+
+	/**
+	 * Builds a classifier of the live chain.
+	 *
+	 * @param instructions what the texts are
+	 * @param categories the categories, the gravest first
+	 * @return the classifier
+	 */
+	static @NotNull Classifier classifier(@NotNull String instructions, @NotNull List<Category> categories) {
+		return parley().classifier(ClassifierSettings.builder().chain("live").instructions(instructions).categories(categories).build());
 	}
 
 	private static Parley parley() {

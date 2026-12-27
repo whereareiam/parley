@@ -6,13 +6,16 @@ import lombok.RequiredArgsConstructor;
 import me.whereareiam.parley.common.agent.ChatAgent;
 import me.whereareiam.parley.common.chain.Health;
 import me.whereareiam.parley.common.chain.ProviderChain;
+import me.whereareiam.parley.common.judge.ChainClassifier;
 import me.whereareiam.parley.common.judge.ChainJudge;
 import me.whereareiam.parley.common.judge.ChatListenJudge;
+import me.whereareiam.parley.judge.Classifier;
 import me.whereareiam.parley.judge.Judge;
 import me.whereareiam.parley.judge.JudgeProtocol;
 import me.whereareiam.parley.judge.ListenJudge;
 import me.whereareiam.parley.model.AgentSettings;
 import me.whereareiam.parley.model.ParleySettings;
+import me.whereareiam.parley.model.judge.ClassifierSettings;
 import me.whereareiam.parley.model.judge.JudgeSettings;
 import me.whereareiam.parley.model.judge.ListenSettings;
 import me.whereareiam.parley.model.provider.ChainModel;
@@ -90,6 +93,18 @@ public final class Parley {
 			throw new IllegalArgumentException("There is no judge '" + settings.getJudge() + "'; the judges are " + judges.keySet());
 
 		return new ChatListenJudge(settings, judge, transcript);
+	}
+
+	/**
+	 * Builds a classifier, which says which of the host's categories a text falls into, with the models of one of the
+	 * chains.
+	 *
+	 * @param settings which chain, what it is told and the categories
+	 * @return the classifier
+	 * @throws IllegalArgumentException when its chain is unknown, or it has no category or two of one name
+	 */
+	public @NotNull Classifier classifier(@NotNull ClassifierSettings settings) {
+		return new ChainClassifier(settings, chain(chains, settings.getChain()));
 	}
 
 	/**
