@@ -11,6 +11,8 @@ import me.whereareiam.parley.model.answer.Usage;
 import me.whereareiam.parley.model.chat.ChatScope;
 import me.whereareiam.parley.model.chat.Exchange;
 import me.whereareiam.parley.model.chat.Speaker;
+import me.whereareiam.parley.model.judge.Category;
+import me.whereareiam.parley.model.judge.ClassifierSettings;
 import me.whereareiam.parley.model.judge.Estimate;
 import me.whereareiam.parley.model.judge.JudgeSettings;
 import me.whereareiam.parley.model.judge.Judgement;
@@ -46,6 +48,7 @@ class ParleyTest {
 	private static final ProviderSettings JEV = ProviderSettings.builder().name("jev").protocol("judging").key("key").build();
 
 	private static final ModelReference WILLOW_GLM = ModelReference.parse("willow/glm");
+	private static final Category SPAM = new Category("spam", "advertising");
 	private static final Exchange HEY = new Exchange("m1", ChatScope.channel("1"), new Speaker("2", "Ann"), "hey");
 
 	// An answer of the Claude API whose prompt cache served and kept tokens, and what it counts.
@@ -176,6 +179,25 @@ class ParleyTest {
 		Parley parley = parley(List.of(), List.of());
 
 		assertThrows(IllegalArgumentException.class, () -> listen(parley, "jev", 0.5));
+	}
+
+	@Test
+	void aClassifier_AsksTheModelsOfItsChain() {
+		scripted.model("willow", "glm").says("Reason: It sells accounts.\nCategory: spam");
+		Parley parley = parley(List.of(new ChainSettings("cheap", List.of(ChainModel.parse("willow/glm")))), List.of());
+
+		assertEquals(SPAM, parley.classifier(classifying("cheap")).classify("cheap accounts here").getCategory());
+	}
+
+	@Test
+	void aClassifierOfAnUnknownChain_IsRefused() {
+		Parley parley = parley(List.of(), List.of());
+
+		assertThrows(IllegalArgumentException.class, () -> parley.classifier(classifying("cheap")));
+	}
+
+	private static ClassifierSettings classifying(String chain) {
+		return ClassifierSettings.builder().chain(chain).instructions("Posts of a forum.").category(SPAM).build();
 	}
 
 	// Parley over a server on this machine that answers as the Claude API does.
