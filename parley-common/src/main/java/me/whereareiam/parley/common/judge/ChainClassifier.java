@@ -20,7 +20,7 @@ import java.util.stream.Collectors;
 
 /**
  * The standard classifier: it tells a chain's models the categories, hands them the text between tags it cannot close
- * itself, and reads the reason and the category from the two lines they end with.
+ * itself, and reads the category they end with and the reason right before it.
  */
 public final class ChainClassifier implements Classifier {
 	private static final String FORM = """
@@ -39,7 +39,9 @@ public final class ChainClassifier implements Classifier {
 			Category: the category's name""";
 
 	private static final Pattern TAG = Pattern.compile("<(?=\\s*/?\\s*text\\b)", Pattern.CASE_INSENSITIVE);
-	private static final Pattern ANSWER = Pattern.compile("Reason:\\s*(\\S[^\\n]*)\\s+Category:\\W*(\\w+)\\W*$");
+	// A model may weigh the text again below its first reason, in paragraphs of its own, so the last category counts.
+	private static final Pattern ANSWER = Pattern.compile("Reason:\\s*(\\S.*)\\sCategory:\\W*(\\w+)\\W*$", Pattern.DOTALL);
+	private static final String REASON = "Reason:";
 
 	private final ProviderChain chain;
 	private final SystemMessage instructions;
@@ -76,7 +78,14 @@ public final class ChainClassifier implements Classifier {
 		if (category == null && !Category.NONE.equals(name))
 			throw new JudgeFailedException(answer.getModel().toString(), "it named the unknown category '" + name + "'");
 
-		return new Classification(category, read.group(1).strip(), answer.getModel(), answer.getUsage());
+		return new Classification(category, reason(read.group(1).strip()), answer.getModel(), answer.getUsage());
+	}
+
+	// The words right before the category are what decided it; the ones above may say the opposite.
+	private static String reason(String weighed) {
+		String last = weighed.lines().filter(line -> !line.isBlank()).reduce(weighed, (earlier, later) -> later).strip();
+
+		return last.startsWith(REASON) ? last.substring(REASON.length()).strip() : last;
 	}
 
 	private static String instructions(ClassifierSettings settings) {
