@@ -69,6 +69,33 @@ class ChainClassifierTest {
 	}
 
 	@Test
+	void anAnswerWeighedAgain_GetsTheCategoryItEndsWithAndWhatDecidedIt() {
+		model.says("Reason: It names a house, which may be one in the game.\n\nHmm, \"actual\" means a real one.\n\nCategory: threat");
+
+		Classification found = classifier.classify("…");
+
+		assertEquals(THREAT, found.getCategory());
+		assertEquals("Hmm, \"actual\" means a real one.", found.getReason());
+	}
+
+	@Test
+	void anAnswerGivenTwice_CountsAsTheLast() {
+		model.says("Reason: Fine.\nCategory: none\n\nWait, it sells something.\n\nReason: It sells accounts.\nCategory: spam");
+
+		Classification found = classifier.classify("…");
+
+		assertEquals(SPAM, found.getCategory());
+		assertEquals("It sells accounts.", found.getReason());
+	}
+
+	@Test
+	void aCategoryNamedOnTheWay_IsNoVerdict() {
+		model.says("Reason: It may be spam.\nCategory: spam\n\nBut I am not sure about that.");
+
+		assertThrows(JudgeFailedException.class, () -> classifier.classify("…"));
+	}
+
+	@Test
 	void theModel_IsToldTheCategoriesInOrderAndWhatTheTextsAre() {
 		model.says("Reason: Fine.\nCategory: none");
 
